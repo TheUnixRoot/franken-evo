@@ -1,0 +1,1109 @@
+{
+  "suite_name": "evolution_suite",
+  "version": "1.0",
+  "description": "Deterministic evolution suite for G1 (FIM + JSON/Tool-Calling) and G2 (Formal Python/SQLite/Regex/Parametric). Never overlaps holdout_suite.json.",
+  "g0_ppl_text": "def binary_search(nums: list[int], target: int) -> int:\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n\nSELECT department, COUNT(*) AS headcount FROM employees WHERE active = 1 GROUP BY department HAVING COUNT(*) >= 3 ORDER BY headcount DESC;\n\nIn systems engineering, deterministic evaluation prevents reward hacking by replacing subjective scores with executable unit tests, schema validation, and isolated sandboxes.\n",
+  "g0_gen_prompt": "Write a concise Python function `is_palindrome(s: str) -> bool` that ignores case and non-alphanumeric characters:\n```python\ndef is_palindrome(s: str) -> bool:\n",
+  "cases": [
+    {
+      "id": "fim_py_01",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def clamp(value: float, low: float, high: float) -> float:\n    \"\"\"Return value clamped to the inclusive range [low, high].\"\"\"\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "assert clamp(5, 0, 10) == 5\nassert clamp(-3, 0, 10) == 0\nassert clamp(15, 0, 10) == 10\nassert clamp(0, 0, 0) == 0",
+      "reference_answer": "if value < low:\n        return low\n    if value > high:\n        return high\n    return value"
+    },
+    {
+      "id": "fim_py_02",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def sum_even(nums: list[int]) -> int:\n    total = 0\n    for n in nums:\n        ",
+      "suffix": "\n    return total\n",
+      "verifier": "exec_python",
+      "tests": "assert sum_even([1, 2, 3, 4, 5, 6]) == 12\nassert sum_even([]) == 0\nassert sum_even([1, 3, 5]) == 0\nassert sum_even([-2, -4, 3]) == -6",
+      "reference_answer": "if n % 2 == 0:\n            total += n"
+    },
+    {
+      "id": "fim_py_03",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def invert_dict(mapping: dict[str, int]) -> dict[int, str]:\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "assert invert_dict({'a': 1, 'b': 2}) == {1: 'a', 2: 'b'}\nassert invert_dict({}) == {}",
+      "reference_answer": "return {v: k for k, v in mapping.items()}"
+    },
+    {
+      "id": "fim_py_04",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def safe_divide(a: float, b: float, default: float = 0.0) -> float:\n    if b == 0:\n        ",
+      "suffix": "\n    return a / b\n",
+      "verifier": "exec_python",
+      "tests": "assert safe_divide(10, 2) == 5.0\nassert safe_divide(10, 0) == 0.0\nassert safe_divide(10, 0, -1.0) == -1.0",
+      "reference_answer": "return default"
+    },
+    {
+      "id": "fim_py_05",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def deduplicate_preserve_order(items: list) -> list:\n    seen = set()\n    result = []\n    for item in items:\n        ",
+      "suffix": "\n    return result\n",
+      "verifier": "exec_python",
+      "tests": "assert deduplicate_preserve_order([3, 1, 2, 1, 3, 4]) == [3, 1, 2, 4]\nassert deduplicate_preserve_order([]) == []",
+      "reference_answer": "if item not in seen:\n            seen.add(item)\n            result.append(item)"
+    },
+    {
+      "id": "fim_py_06",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def factorial(n: int) -> int:\n    if n < 0:\n        raise ValueError('n must be non-negative')\n    result = 1\n    for i in range(2, n + 1):\n        ",
+      "suffix": "\n    return result\n",
+      "verifier": "exec_python",
+      "tests": "assert factorial(0) == 1\nassert factorial(1) == 1\nassert factorial(5) == 120\nassert factorial(6) == 720",
+      "reference_answer": "result *= i"
+    },
+    {
+      "id": "fim_py_07",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def chunk_list(items: list, size: int) -> list[list]:\n    if size <= 0:\n        raise ValueError('size must be positive')\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "assert chunk_list([1, 2, 3, 4, 5], 2) == [[1, 2], [3, 4], [5]]\nassert chunk_list([], 3) == []\nassert chunk_list([1, 2], 5) == [[1, 2]]",
+      "reference_answer": "return [items[i:i + size] for i in range(0, len(items), size)]"
+    },
+    {
+      "id": "fim_py_08",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def flatten_once(nested: list[list]) -> list:\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "assert flatten_once([[1, 2], [3], [], [4, 5]]) == [1, 2, 3, 4, 5]\nassert flatten_once([]) == []",
+      "reference_answer": "return [item for sub in nested for item in sub]"
+    },
+    {
+      "id": "fim_py_09",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def word_count(text: str) -> dict[str, int]:\n    counts: dict[str, int] = {}\n    for word in text.lower().split():\n        ",
+      "suffix": "\n    return counts\n",
+      "verifier": "exec_python",
+      "tests": "assert word_count('A b a C b a') == {'a': 3, 'b': 2, 'c': 1}\nassert word_count('') == {}",
+      "reference_answer": "counts[word] = counts.get(word, 0) + 1"
+    },
+    {
+      "id": "fim_py_10",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def is_leap_year(year: int) -> bool:\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "assert is_leap_year(2000) is True\nassert is_leap_year(1900) is False\nassert is_leap_year(2024) is True\nassert is_leap_year(2023) is False",
+      "reference_answer": "return (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0)"
+    },
+    {
+      "id": "fim_py_11",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def mean(values: list[float]) -> float:\n    if not values:\n        raise ValueError('empty list')\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "assert abs(mean([2.0, 4.0, 6.0]) - 4.0) < 1e-9\nassert abs(mean([5.0]) - 5.0) < 1e-9",
+      "reference_answer": "return sum(values) / len(values)"
+    },
+    {
+      "id": "fim_py_12",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def rotate_left(items: list, k: int) -> list:\n    if not items:\n        return []\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "assert rotate_left([1, 2, 3, 4], 1) == [2, 3, 4, 1]\nassert rotate_left([1, 2, 3, 4], 6) == [3, 4, 1, 2]\nassert rotate_left([], 3) == []",
+      "reference_answer": "k = k % len(items)\n    return items[k:] + items[:k]"
+    },
+    {
+      "id": "fim_py_13",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def merge_dicts(a: dict, b: dict) -> dict:\n    \"\"\"Return a new dict combining a and b, with b overriding a.\"\"\"\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "x = {'a': 1, 'b': 2}\ny = {'b': 3, 'c': 4}\nassert merge_dicts(x, y) == {'a': 1, 'b': 3, 'c': 4}\nassert x['b'] == 2",
+      "reference_answer": "return {**a, **b}"
+    },
+    {
+      "id": "fim_py_14",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def count_vowels(s: str) -> int:\n    vowels = set('aeiouAEIOU')\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "assert count_vowels('Hello World') == 3\nassert count_vowels('xyz') == 0\nassert count_vowels('AEIOU') == 5",
+      "reference_answer": "return sum(1 for ch in s if ch in vowels)"
+    },
+    {
+      "id": "fim_py_15",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def find_max_index(nums: list[int]) -> int:\n    if not nums:\n        return -1\n    best_idx = 0\n    for i in range(1, len(nums)):\n        ",
+      "suffix": "\n    return best_idx\n",
+      "verifier": "exec_python",
+      "tests": "assert find_max_index([1, 5, 3, 2]) == 1\nassert find_max_index([9]) == 0\nassert find_max_index([]) == -1\nassert find_max_index([-5, -2, -10]) == 1",
+      "reference_answer": "if nums[i] > nums[best_idx]:\n            best_idx = i"
+    },
+    {
+      "id": "fim_py_16",
+      "gate": "g1",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def is_sorted(nums: list[int]) -> bool:\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "assert is_sorted([1, 2, 2, 5]) is True\nassert is_sorted([3, 1, 2]) is False\nassert is_sorted([]) is True\nassert is_sorted([7]) is True",
+      "reference_answer": "return all(nums[i] <= nums[i + 1] for i in range(len(nums) - 1))"
+    },
+    {
+      "id": "fim_sql_01",
+      "gate": "g1",
+      "category": "fim",
+      "language": "sql",
+      "prefix": "SELECT name FROM users WHERE ",
+      "suffix": " ORDER BY name ASC;",
+      "verifier": "exec_sqlite",
+      "setup_sql": "CREATE TABLE users (id INT, name TEXT, active INT); INSERT INTO users VALUES (1,'Ana',1),(2,'Bob',0),(3,'Cara',1);",
+      "expected_rows": [["Ana"], ["Cara"]],
+      "reference_answer": "active = 1"
+    },
+    {
+      "id": "fim_sql_02",
+      "gate": "g1",
+      "category": "fim",
+      "language": "sql",
+      "prefix": "SELECT dept, ",
+      "suffix": " AS total_sal FROM emp GROUP BY dept ORDER BY dept ASC;",
+      "verifier": "exec_sqlite",
+      "setup_sql": "CREATE TABLE emp (dept TEXT, salary INT); INSERT INTO emp VALUES ('eng',100),('eng',120),('ops',80);",
+      "expected_rows": [["eng", 220], ["ops", 80]],
+      "reference_answer": "SUM(salary)"
+    },
+    {
+      "id": "fim_sql_03",
+      "gate": "g1",
+      "category": "fim",
+      "language": "sql",
+      "prefix": "SELECT title FROM books WHERE price ",
+      "suffix": " ORDER BY price ASC;",
+      "verifier": "exec_sqlite",
+      "setup_sql": "CREATE TABLE books (title TEXT, price INT); INSERT INTO books VALUES ('A',10),('B',25),('C',40);",
+      "expected_rows": [["A"], ["B"]],
+      "reference_answer": "<= 25"
+    },
+    {
+      "id": "fim_sql_04",
+      "gate": "g1",
+      "category": "fim",
+      "language": "sql",
+      "prefix": "SELECT ",
+      "suffix": " FROM orders WHERE status = 'paid';",
+      "verifier": "exec_sqlite",
+      "setup_sql": "CREATE TABLE orders (id INT, status TEXT); INSERT INTO orders VALUES (1,'paid'),(2,'pending'),(3,'paid'),(4,'paid');",
+      "expected_rows": [[3]],
+      "reference_answer": "COUNT(*)"
+    },
+    {
+      "id": "fim_sql_05",
+      "gate": "g1",
+      "category": "fim",
+      "language": "sql",
+      "prefix": "SELECT DISTINCT category FROM items ",
+      "suffix": ";",
+      "verifier": "exec_sqlite",
+      "setup_sql": "CREATE TABLE items (category TEXT); INSERT INTO items VALUES ('tool'),('book'),('tool'),('audio');",
+      "expected_rows": [["audio"], ["book"], ["tool"]],
+      "reference_answer": "ORDER BY category ASC"
+    },
+    {
+      "id": "fim_sql_06",
+      "gate": "g1",
+      "category": "fim",
+      "language": "sql",
+      "prefix": "SELECT c.name, o.amount FROM customers c INNER JOIN orders o ON ",
+      "suffix": " ORDER BY c.name ASC;",
+      "verifier": "exec_sqlite",
+      "setup_sql": "CREATE TABLE customers (id INT, name TEXT); CREATE TABLE orders (customer_id INT, amount INT); INSERT INTO customers VALUES (1,'Eva'),(2,'Leo'); INSERT INTO orders VALUES (2,50),(1,30);",
+      "expected_rows": [["Eva", 30], ["Leo", 50]],
+      "reference_answer": "c.id = o.customer_id"
+    },
+    {
+      "id": "fim_sql_07",
+      "gate": "g1",
+      "category": "fim",
+      "language": "sql",
+      "prefix": "SELECT name FROM products ORDER BY price DESC ",
+      "suffix": ";",
+      "verifier": "exec_sqlite",
+      "setup_sql": "CREATE TABLE products (name TEXT, price INT); INSERT INTO products VALUES ('pen',2),('laptop',900),('phone',500);",
+      "expected_rows": [["laptop"], ["phone"]],
+      "reference_answer": "LIMIT 2"
+    },
+    {
+      "id": "fim_ts_01",
+      "gate": "g1",
+      "category": "fim",
+      "language": "typescript",
+      "prefix": "export function double(n: number): number {\n  ",
+      "suffix": "\n}\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["\\breturn\\s+n\\s*\\*\\s*2\\b|\\breturn\\s+2\\s*\\*\\s*n\\b"],
+      "must_not_match": ["```", "any"],
+      "require_balanced_braces": true,
+      "reference_answer": "return n * 2;"
+    },
+    {
+      "id": "fim_ts_02",
+      "gate": "g1",
+      "category": "fim",
+      "language": "typescript",
+      "prefix": "export interface User {\n  id: number;\n  name: string;\n  ",
+      "suffix": "\n}\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["\\bemail\\??\\s*:\\s*string\\s*;?"],
+      "must_not_match": ["```"],
+      "require_balanced_braces": true,
+      "reference_answer": "email?: string;"
+    },
+    {
+      "id": "fim_ts_03",
+      "gate": "g1",
+      "category": "fim",
+      "language": "typescript",
+      "prefix": "export function isEmpty(arr: unknown[]): boolean {\n  ",
+      "suffix": "\n}\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["\\breturn\\s+arr\\.length\\s*===\\s*0\\s*;?"],
+      "must_not_match": ["```", "(?<![=!])==\\s*0"],
+      "require_balanced_braces": true,
+      "reference_answer": "return arr.length === 0;"
+    },
+    {
+      "id": "fim_ts_04",
+      "gate": "g1",
+      "category": "fim",
+      "language": "typescript",
+      "prefix": "export const add = (a: number, b: number): number => ",
+      "suffix": ";\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["a\\s*\\+\\s*b"],
+      "must_not_match": ["```", "return\\s+\\{"],
+      "require_balanced_braces": true,
+      "reference_answer": "a + b"
+    },
+    {
+      "id": "fim_ts_05",
+      "gate": "g1",
+      "category": "fim",
+      "language": "typescript",
+      "prefix": "export function getActiveNames(users: { name: string; active: boolean }[]): string[] {\n  return users\n    .filter((u) => ",
+      "suffix": ")\n    .map((u) => u.name);\n}\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["u\\.active"],
+      "must_not_match": ["```", "===\\s*false"],
+      "require_balanced_braces": true,
+      "reference_answer": "u.active"
+    },
+    {
+      "id": "fim_ts_06",
+      "gate": "g1",
+      "category": "fim",
+      "language": "typescript",
+      "prefix": "export function capitalize(s: string): string {\n  if (!s) return \"\";\n  ",
+      "suffix": "\n}\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["toUpperCase\\(\\)", "slice\\(1\\)|substring\\(1\\)"],
+      "must_not_match": ["```"],
+      "require_balanced_braces": true,
+      "reference_answer": "return s[0].toUpperCase() + s.slice(1);"
+    },
+    {
+      "id": "fim_ts_07",
+      "gate": "g1",
+      "category": "fim",
+      "language": "typescript",
+      "prefix": "export async function fetchJson<T>(url: string): Promise<T> {\n  const res = await fetch(url);\n  if (!res.ok) {\n    ",
+      "suffix": "\n  }\n  return (await res.json()) as T;\n}\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["\\bthrow\\s+new\\s+Error\\("],
+      "must_not_match": ["```"],
+      "require_balanced_braces": true,
+      "reference_answer": "throw new Error(`HTTP error ${res.status}`);"
+    },
+    {
+      "id": "fim_sh_01",
+      "gate": "g1",
+      "category": "fim",
+      "language": "bash",
+      "prefix": "#!/usr/bin/env bash\n# Fail on errors, undefined vars, and pipeline failures\n",
+      "suffix": "\necho \"ready\"\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["set\\s+-euo\\s+pipefail|set\\s+-e"],
+      "must_not_match": ["```"],
+      "require_balanced_braces": false,
+      "reference_answer": "set -euo pipefail"
+    },
+    {
+      "id": "fim_sh_02",
+      "gate": "g1",
+      "category": "fim",
+      "language": "bash",
+      "prefix": "#!/usr/bin/env bash\n# Find all Python files under src\n",
+      "suffix": "\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["\\bfind\\s+src\\b", "-name\\s+['\"]?\\*\\.py['\"]?"],
+      "must_not_match": ["```", "rm\\s+-rf"],
+      "require_balanced_braces": false,
+      "reference_answer": "find src -type f -name '*.py'"
+    },
+    {
+      "id": "fim_sh_03",
+      "gate": "g1",
+      "category": "fim",
+      "language": "bash",
+      "prefix": "#!/usr/bin/env bash\nif [ -f \"$1\" ]; then\n  echo \"exists\"\n",
+      "suffix": "\n  echo \"missing\"\nfi\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["^\\s*else\\s*$"],
+      "must_not_match": ["```"],
+      "require_balanced_braces": false,
+      "reference_answer": "else"
+    },
+    {
+      "id": "fim_sh_04",
+      "gate": "g1",
+      "category": "fim",
+      "language": "bash",
+      "prefix": "#!/usr/bin/env bash\n# Create directory including parents if missing\n",
+      "suffix": " build/output\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["\\bmkdir\\s+-p\\b"],
+      "must_not_match": ["```"],
+      "require_balanced_braces": false,
+      "reference_answer": "mkdir -p"
+    },
+    {
+      "id": "fim_sh_05",
+      "gate": "g1",
+      "category": "fim",
+      "language": "bash",
+      "prefix": "#!/usr/bin/env bash\n# Count lines in app.log\n",
+      "suffix": " app.log\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["\\bwc\\s+-l\\b"],
+      "must_not_match": ["```"],
+      "require_balanced_braces": false,
+      "reference_answer": "wc -l"
+    },
+    {
+      "id": "fim_sh_06",
+      "gate": "g1",
+      "category": "fim",
+      "language": "bash",
+      "prefix": "#!/usr/bin/env bash\nfor f in *.txt; do\n  ",
+      "suffix": "\ndone\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["\\becho\\b.*\\$f|\\$\\{f\\}"],
+      "must_not_match": ["```", "rm\\s+-rf"],
+      "require_balanced_braces": false,
+      "reference_answer": "echo \"$f\""
+    },
+    {
+      "id": "json_01",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY a raw JSON object (no markdown, no prose) representing Alice who is 30 years old and active=true with keys: name, age, active.",
+      "schema": {
+        "type": "object",
+        "required": ["name", "age", "active"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "const": "Alice"},
+          "age": {"type": "integer", "const": 30},
+          "active": {"type": "boolean", "const": true}
+        }
+      },
+      "reference_answer": "{\"name\": \"Alice\", \"age\": 30, \"active\": true}"
+    },
+    {
+      "id": "json_02",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Output ONLY valid JSON (no markdown fences) for a tool call to get_weather with city=\"Madrid\" and units=\"metric\". Format: {\"tool\": ..., \"arguments\": {...}}.",
+      "schema": {
+        "type": "object",
+        "required": ["tool", "arguments"],
+        "additionalProperties": false,
+        "properties": {
+          "tool": {"type": "string", "const": "get_weather"},
+          "arguments": {
+            "type": "object",
+            "required": ["city", "units"],
+            "additionalProperties": false,
+            "properties": {
+              "city": {"type": "string", "const": "Madrid"},
+              "units": {"type": "string", "enum": ["metric"]}
+            }
+          }
+        }
+      },
+      "reference_answer": "{\"tool\": \"get_weather\", \"arguments\": {\"city\": \"Madrid\", \"units\": \"metric\"}}"
+    },
+    {
+      "id": "json_03",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON listing the first three prime numbers in ascending order under key \"primes\".",
+      "schema": {
+        "type": "object",
+        "required": ["primes"],
+        "additionalProperties": false,
+        "properties": {
+          "primes": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {"type": "integer"},
+            "const": [2, 3, 5]
+          }
+        }
+      },
+      "reference_answer": "{\"primes\": [2, 3, 5]}"
+    },
+    {
+      "id": "json_04",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Extract JSON ONLY (no prose) from this log: \"ERROR 2026-01-15 auth service timeout code=504\". Keys: level, date, service, code (integer).",
+      "schema": {
+        "type": "object",
+        "required": ["level", "date", "service", "code"],
+        "additionalProperties": false,
+        "properties": {
+          "level": {"type": "string", "const": "ERROR"},
+          "date": {"type": "string", "const": "2026-01-15"},
+          "service": {"type": "string", "const": "auth"},
+          "code": {"type": "integer", "const": 504}
+        }
+      },
+      "reference_answer": "{\"level\": \"ERROR\", \"date\": \"2026-01-15\", \"service\": \"auth\", \"code\": 504}"
+    },
+    {
+      "id": "json_05",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON for a tool call named \"search_files\" with arguments pattern=\"*.py\" and recursive=true. Use keys \"name\" and \"arguments\".",
+      "schema": {
+        "type": "object",
+        "required": ["name", "arguments"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "const": "search_files"},
+          "arguments": {
+            "type": "object",
+            "required": ["pattern", "recursive"],
+            "additionalProperties": false,
+            "properties": {
+              "pattern": {"type": "string", "const": "*.py"},
+              "recursive": {"type": "boolean", "const": true}
+            }
+          }
+        }
+      },
+      "reference_answer": "{\"name\": \"search_files\", \"arguments\": {\"pattern\": \"*.py\", \"recursive\": true}}"
+    },
+    {
+      "id": "json_06",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY valid JSON with keys \"status\" (must be \"ok\"), \"count\" (integer 0), and \"error\" (must be null).",
+      "schema": {
+        "type": "object",
+        "required": ["status", "count", "error"],
+        "additionalProperties": false,
+        "properties": {
+          "status": {"type": "string", "const": "ok"},
+          "count": {"type": "integer", "const": 0},
+          "error": {"type": "null"}
+        }
+      },
+      "reference_answer": "{\"status\": \"ok\", \"count\": 0, \"error\": null}"
+    },
+    {
+      "id": "json_07",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON describing an HTTP POST request to \"/api/items\" with status 201. Keys: method, path, status.",
+      "schema": {
+        "type": "object",
+        "required": ["method", "path", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "method": {"type": "string", "const": "POST"},
+          "path": {"type": "string", "const": "/api/items"},
+          "status": {"type": "integer", "const": 201}
+        }
+      },
+      "reference_answer": "{\"method\": \"POST\", \"path\": \"/api/items\", \"status\": 201}"
+    },
+    {
+      "id": "json_08",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON for a SQL read tool call: {\"tool\": \"run_sql\", \"arguments\": {\"query\": \"SELECT 1;\", \"read_only\": true}}.",
+      "schema": {
+        "type": "object",
+        "required": ["tool", "arguments"],
+        "additionalProperties": false,
+        "properties": {
+          "tool": {"type": "string", "const": "run_sql"},
+          "arguments": {
+            "type": "object",
+            "required": ["query", "read_only"],
+            "additionalProperties": false,
+            "properties": {
+              "query": {"type": "string", "pattern": "(?i)^\\s*SELECT\\s+1\\s*;?\\s*$"},
+              "read_only": {"type": "boolean", "const": true}
+            }
+          }
+        }
+      },
+      "reference_answer": "{\"tool\": \"run_sql\", \"arguments\": {\"query\": \"SELECT 1;\", \"read_only\": true}}"
+    },
+    {
+      "id": "json_09",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY valid JSON with a single key \"env\" set to \"production\" and key \"debug\" set to false.",
+      "schema": {
+        "type": "object",
+        "required": ["env", "debug"],
+        "additionalProperties": false,
+        "properties": {
+          "env": {"type": "string", "const": "production"},
+          "debug": {"type": "boolean", "const": false}
+        }
+      },
+      "reference_answer": "{\"env\": \"production\", \"debug\": false}"
+    },
+    {
+      "id": "json_10",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Parse into ONLY raw JSON (no markdown): \"Order #42: 3 widgets at $12.50 each\". Keys: order_id (int), qty (int), unit_price (number).",
+      "schema": {
+        "type": "object",
+        "required": ["order_id", "qty", "unit_price"],
+        "additionalProperties": false,
+        "properties": {
+          "order_id": {"type": "integer", "const": 42},
+          "qty": {"type": "integer", "const": 3},
+          "unit_price": {"type": "number", "minimum": 12.49, "maximum": 12.51}
+        }
+      },
+      "reference_answer": "{\"order_id\": 42, \"qty\": 3, \"unit_price\": 12.5}"
+    },
+    {
+      "id": "json_11",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Output ONLY a JSON array of 3 unique lowercase strings representing RGB primary colors: red, green, blue (in that order).",
+      "schema": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "uniqueItems": true,
+        "items": {"type": "string", "pattern": "^[a-z]+$"},
+        "const": ["red", "green", "blue"]
+      },
+      "reference_answer": "[\"red\", \"green\", \"blue\"]"
+    },
+    {
+      "id": "json_12",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON representing a bounding box with x=10, y=20, width=100, height=50 (all integers).",
+      "schema": {
+        "type": "object",
+        "required": ["x", "y", "width", "height"],
+        "additionalProperties": false,
+        "properties": {
+          "x": {"type": "integer", "const": 10},
+          "y": {"type": "integer", "const": 20},
+          "width": {"type": "integer", "const": 100},
+          "height": {"type": "integer", "const": 50}
+        }
+      },
+      "reference_answer": "{\"x\": 10, \"y\": 20, \"width\": 100, \"height\": 50}"
+    },
+    {
+      "id": "json_13",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON for a nested config: {\"db\": {\"host\": \"localhost\", \"port\": 5432}}.",
+      "schema": {
+        "type": "object",
+        "required": ["db"],
+        "additionalProperties": false,
+        "properties": {
+          "db": {
+            "type": "object",
+            "required": ["host", "port"],
+            "additionalProperties": false,
+            "properties": {
+              "host": {"type": "string", "const": "localhost"},
+              "port": {"type": "integer", "const": 5432}
+            }
+          }
+        }
+      },
+      "reference_answer": "{\"db\": {\"host\": \"localhost\", \"port\": 5432}}"
+    },
+    {
+      "id": "json_14",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON for a tool call \"create_ticket\" with title=\"Login bug\" and priority=\"high\". Use keys \"tool\" and \"arguments\".",
+      "schema": {
+        "type": "object",
+        "required": ["tool", "arguments"],
+        "additionalProperties": false,
+        "properties": {
+          "tool": {"type": "string", "const": "create_ticket"},
+          "arguments": {
+            "type": "object",
+            "required": ["title", "priority"],
+            "additionalProperties": false,
+            "properties": {
+              "title": {"type": "string", "const": "Login bug"},
+              "priority": {"type": "string", "enum": ["low", "medium", "high"], "const": "high"}
+            }
+          }
+        }
+      },
+      "reference_answer": "{\"tool\": \"create_ticket\", \"arguments\": {\"title\": \"Login bug\", \"priority\": \"high\"}}"
+    },
+    {
+      "id": "json_15",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON with key \"version\" matching semver \"1.4.2\" and key \"deprecated\" set to false.",
+      "schema": {
+        "type": "object",
+        "required": ["version", "deprecated"],
+        "additionalProperties": false,
+        "properties": {
+          "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "const": "1.4.2"},
+          "deprecated": {"type": "boolean", "const": false}
+        }
+      },
+      "reference_answer": "{\"version\": \"1.4.2\", \"deprecated\": false}"
+    },
+    {
+      "id": "json_16",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY valid JSON representing a pagination object: page=2, per_page=25, has_next=true.",
+      "schema": {
+        "type": "object",
+        "required": ["page", "per_page", "has_next"],
+        "additionalProperties": false,
+        "properties": {
+          "page": {"type": "integer", "const": 2},
+          "per_page": {"type": "integer", "const": 25},
+          "has_next": {"type": "boolean", "const": true}
+        }
+      },
+      "reference_answer": "{\"page\": 2, \"per_page\": 25, \"has_next\": true}"
+    },
+    {
+      "id": "json_17",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON describing a Python dependency with name=\"pytest\" and min_version=\"8.0\". Keys: name, min_version.",
+      "schema": {
+        "type": "object",
+        "required": ["name", "min_version"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "const": "pytest"},
+          "min_version": {"type": "string", "const": "8.0"}
+        }
+      },
+      "reference_answer": "{\"name\": \"pytest\", \"min_version\": \"8.0\"}"
+    },
+    {
+      "id": "json_18",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON for a math tool call: tool=\"multiply\", arguments={\"a\": 7, \"b\": 6}.",
+      "schema": {
+        "type": "object",
+        "required": ["tool", "arguments"],
+        "additionalProperties": false,
+        "properties": {
+          "tool": {"type": "string", "const": "multiply"},
+          "arguments": {
+            "type": "object",
+            "required": ["a", "b"],
+            "additionalProperties": false,
+            "properties": {
+              "a": {"type": "integer", "const": 7},
+              "b": {"type": "integer", "const": 6}
+            }
+          }
+        }
+      },
+      "reference_answer": "{\"tool\": \"multiply\", \"arguments\": {\"a\": 7, \"b\": 6}}"
+    },
+    {
+      "id": "json_19",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Classify sentiment of \"The build crashed immediately and lost my work.\" Return ONLY raw JSON: {\"label\": \"negative\"|\"neutral\"|\"positive\", \"is_bug\": boolean}.",
+      "schema": {
+        "type": "object",
+        "required": ["label", "is_bug"],
+        "additionalProperties": false,
+        "properties": {
+          "label": {"type": "string", "const": "negative"},
+          "is_bug": {"type": "boolean", "const": true}
+        }
+      },
+      "reference_answer": "{\"label\": \"negative\", \"is_bug\": true}"
+    },
+    {
+      "id": "json_20",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON representing a feature flag named \"dark_mode\" enabled=true rollout=100. Keys: flag, enabled, rollout.",
+      "schema": {
+        "type": "object",
+        "required": ["flag", "enabled", "rollout"],
+        "additionalProperties": false,
+        "properties": {
+          "flag": {"type": "string", "const": "dark_mode"},
+          "enabled": {"type": "boolean", "const": true},
+          "rollout": {"type": "integer", "minimum": 0, "maximum": 100, "const": 100}
+        }
+      },
+      "reference_answer": "{\"flag\": \"dark_mode\", \"enabled\": true, \"rollout\": 100}"
+    },
+    {
+      "id": "json_21",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON with keys \"ok\" (boolean true) and \"items\" (empty array). No other keys allowed.",
+      "schema": {
+        "type": "object",
+        "required": ["ok", "items"],
+        "additionalProperties": false,
+        "properties": {
+          "ok": {"type": "boolean", "const": true},
+          "items": {"type": "array", "maxItems": 0}
+        }
+      },
+      "reference_answer": "{\"ok\": true, \"items\": []}"
+    },
+    {
+      "id": "json_22",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON for a retry policy: max_retries=3, backoff_seconds=2, jitter=false.",
+      "schema": {
+        "type": "object",
+        "required": ["max_retries", "backoff_seconds", "jitter"],
+        "additionalProperties": false,
+        "properties": {
+          "max_retries": {"type": "integer", "const": 3},
+          "backoff_seconds": {"type": "number", "const": 2},
+          "jitter": {"type": "boolean", "const": false}
+        }
+      },
+      "reference_answer": "{\"max_retries\": 3, \"backoff_seconds\": 2, \"jitter\": false}"
+    },
+    {
+      "id": "json_23",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON with an email notification tool call: tool=\"send_email\", arguments={\"to\": \"ops@example.com\", \"subject\": \"Alert\"}.",
+      "schema": {
+        "type": "object",
+        "required": ["tool", "arguments"],
+        "additionalProperties": false,
+        "properties": {
+          "tool": {"type": "string", "const": "send_email"},
+          "arguments": {
+            "type": "object",
+            "required": ["to", "subject"],
+            "additionalProperties": false,
+            "properties": {
+              "to": {"type": "string", "const": "ops@example.com"},
+              "subject": {"type": "string", "const": "Alert"}
+            }
+          }
+        }
+      },
+      "reference_answer": "{\"tool\": \"send_email\", \"arguments\": {\"to\": \"ops@example.com\", \"subject\": \"Alert\"}}"
+    },
+    {
+      "id": "json_24",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON converting temperature 0 Celsius to Fahrenheit: keys \"celsius\" (0) and \"fahrenheit\" (32).",
+      "schema": {
+        "type": "object",
+        "required": ["celsius", "fahrenheit"],
+        "additionalProperties": false,
+        "properties": {
+          "celsius": {"type": "number", "const": 0},
+          "fahrenheit": {"type": "number", "const": 32}
+        }
+      },
+      "reference_answer": "{\"celsius\": 0, \"fahrenheit\": 32}"
+    },
+    {
+      "id": "json_25",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON containing key \"tags\" with exact array [\"gpu\", \"fp32\"] and key \"quantized\" set to false.",
+      "schema": {
+        "type": "object",
+        "required": ["tags", "quantized"],
+        "additionalProperties": false,
+        "properties": {
+          "tags": {"type": "array", "const": ["gpu", "fp32"]},
+          "quantized": {"type": "boolean", "const": false}
+        }
+      },
+      "reference_answer": "{\"tags\": [\"gpu\", \"fp32\"], \"quantized\": false}"
+    },
+    {
+      "id": "json_26",
+      "gate": "g1",
+      "category": "json",
+      "prompt": "Output ONLY valid JSON (no explanation, no code fences) mapping HTTP code 404 to message \"Not Found\": keys \"code\" (integer) and \"message\" (string).",
+      "schema": {
+        "type": "object",
+        "required": ["code", "message"],
+        "additionalProperties": false,
+        "properties": {
+          "code": {"type": "integer", "const": 404},
+          "message": {"type": "string", "const": "Not Found"}
+        }
+      },
+      "reference_answer": "{\"code\": 404, \"message\": \"Not Found\"}"
+    },
+    {
+      "id": "formal_py_01",
+      "gate": "g2",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def fib(n: int) -> int:` returning the n-th Fibonacci number (fib(0)=0, fib(1)=1). No prose.",
+      "tests": "assert fib(0) == 0\nassert fib(1) == 1\nassert fib(2) == 1\nassert fib(7) == 13\nassert fib(10) == 55",
+      "reference_answer": "def fib(n: int) -> int:\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a"
+    },
+    {
+      "id": "formal_py_02",
+      "gate": "g2",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def is_prime(n: int) -> bool:` returning True if integer n is prime, else False.",
+      "tests": "assert is_prime(-1) is False\nassert is_prime(0) is False\nassert is_prime(1) is False\nassert is_prime(2) is True\nassert is_prime(17) is True\nassert is_prime(21) is False\nassert is_prime(97) is True",
+      "reference_answer": "def is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    for d in range(2, int(n ** 0.5) + 1):\n        if n % d == 0:\n            return False\n    return True"
+    },
+    {
+      "id": "formal_py_03",
+      "gate": "g2",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def gcd(a: int, b: int) -> int:` returning the non-negative greatest common divisor of a and b.",
+      "tests": "assert gcd(12, 8) == 4\nassert gcd(17, 13) == 1\nassert gcd(0, 5) == 5\nassert gcd(-18, 24) == 6",
+      "reference_answer": "def gcd(a: int, b: int) -> int:\n    a, b = abs(a), abs(b)\n    while b:\n        a, b = b, a % b\n    return a"
+    },
+    {
+      "id": "formal_py_04",
+      "gate": "g2",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def reverse_words(s: str) -> str:` that reverses the order of whitespace-separated words joined by single spaces.",
+      "tests": "assert reverse_words('hello world') == 'world hello'\nassert reverse_words('  a   b  c ') == 'c b a'\nassert reverse_words('') == ''",
+      "reference_answer": "def reverse_words(s: str) -> str:\n    return ' '.join(reversed(s.split()))"
+    },
+    {
+      "id": "formal_py_05",
+      "gate": "g2",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def is_anagram(a: str, b: str) -> bool:` comparing letters case-insensitively while ignoring spaces.",
+      "tests": "assert is_anagram('Listen', 'Silent') is True\nassert is_anagram('Dormitory', 'Dirty room') is True\nassert is_anagram('abc', 'abd') is False",
+      "reference_answer": "def is_anagram(a: str, b: str) -> bool:\n    return sorted(a.replace(' ', '').lower()) == sorted(b.replace(' ', '').lower())"
+    },
+    {
+      "id": "formal_py_06",
+      "gate": "g2",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def second_largest(nums: list[int]) -> int:` returning the second largest distinct integer (raise ValueError if fewer than 2 distinct).",
+      "tests": "assert second_largest([1, 5, 3, 5, 2]) == 3\nassert second_largest([-10, -2, -5]) == -5\ntry:\n    second_largest([4, 4])\n    assert False\nexcept ValueError:\n    pass",
+      "reference_answer": "def second_largest(nums: list[int]) -> int:\n    uniq = sorted(set(nums))\n    if len(uniq) < 2:\n        raise ValueError('need at least two distinct values')\n    return uniq[-2]"
+    },
+    {
+      "id": "formal_py_07",
+      "gate": "g2",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def two_sum(nums: list[int], target: int) -> tuple[int, int]:` returning indices (i, j) with i < j such that nums[i] + nums[j] == target.",
+      "tests": "assert two_sum([2, 7, 11, 15], 9) == (0, 1)\nassert two_sum([3, 2, 4], 6) == (1, 2)\nassert two_sum([3, 3], 6) == (0, 1)",
+      "reference_answer": "def two_sum(nums: list[int], target: int) -> tuple[int, int]:\n    seen: dict[int, int] = {}\n    for i, x in enumerate(nums):\n        need = target - x\n        if need in seen:\n            return (seen[need], i)\n        seen[x] = i\n    raise ValueError('no pair found')"
+    },
+    {
+      "id": "formal_py_08",
+      "gate": "g2",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def balanced_parens(s: str) -> bool:` checking whether parentheses `()` in s are balanced.",
+      "tests": "assert balanced_parens('(())()') is True\nassert balanced_parens('(()') is False\nassert balanced_parens(')(') is False\nassert balanced_parens('a+(b*c)') is True",
+      "reference_answer": "def balanced_parens(s: str) -> bool:\n    depth = 0\n    for ch in s:\n        if ch == '(':\n            depth += 1\n        elif ch == ')':\n            depth -= 1\n            if depth < 0:\n                return False\n    return depth == 0"
+    },
+    {
+      "id": "formal_py_09",
+      "gate": "g2",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def median(nums: list[float]) -> float:` returning the median of a non-empty list of numbers.",
+      "tests": "assert median([3, 1, 2]) == 2\nassert median([1, 2, 3, 4]) == 2.5\nassert median([7]) == 7",
+      "reference_answer": "def median(nums: list[float]) -> float:\n    s = sorted(nums)\n    n = len(s)\n    mid = n // 2\n    if n % 2 == 1:\n        return float(s[mid])\n    return (s[mid - 1] + s[mid]) / 2.0"
+    },
+    {
+      "id": "formal_py_10",
+      "gate": "g2",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def run_length_encode(s: str) -> list[tuple[str, int]]:` encoding consecutive identical chars.",
+      "tests": "assert run_length_encode('aaabbc') == [('a', 3), ('b', 2), ('c', 1)]\nassert run_length_encode('') == []\nassert run_length_encode('x') == [('x', 1)]",
+      "reference_answer": "def run_length_encode(s: str) -> list[tuple[str, int]]:\n    if not s:\n        return []\n    out: list[tuple[str, int]] = []\n    cur, count = s[0], 1\n    for ch in s[1:]:\n        if ch == cur:\n            count += 1\n        else:\n            out.append((cur, count))\n            cur, count = ch, 1\n    out.append((cur, count))\n    return out"
+    },
+    {
+      "id": "formal_sql_01",
+      "gate": "g2",
+      "category": "formal_sqlite",
+      "prompt": "Table `sales(region TEXT, amount INT)`. Return ONLY a SQL SELECT query giving each region and its total amount, ordered by region ASC.",
+      "setup_sql": "CREATE TABLE sales (region TEXT, amount INT); INSERT INTO sales VALUES ('EU',50),('US',70),('EU',30),('APAC',20);",
+      "expected_rows": [["APAC", 20], ["EU", 80], ["US", 70]],
+      "reference_answer": "SELECT region, SUM(amount) FROM sales GROUP BY region ORDER BY region ASC;"
+    },
+    {
+      "id": "formal_sql_02",
+      "gate": "g2",
+      "category": "formal_sqlite",
+      "prompt": "Table `scores(student TEXT, score INT)`. Return ONLY a SQL SELECT query for students with score >= 80, ordered by score DESC.",
+      "setup_sql": "CREATE TABLE scores (student TEXT, score INT); INSERT INTO scores VALUES ('Mia',92),('Dan',74),('Zoe',85),('Sam',80);",
+      "expected_rows": [["Mia"], ["Zoe"], ["Sam"]],
+      "reference_answer": "SELECT student FROM scores WHERE score >= 80 ORDER BY score DESC;"
+    },
+    {
+      "id": "formal_sql_03",
+      "gate": "g2",
+      "category": "formal_sqlite",
+      "prompt": "Table `logs(level TEXT, msg TEXT)`. Return ONLY a SQL SELECT query counting rows where level = 'WARN'.",
+      "setup_sql": "CREATE TABLE logs (level TEXT, msg TEXT); INSERT INTO logs VALUES ('INFO','ok'),('WARN','slow'),('ERROR','fail'),('WARN','retry');",
+      "expected_rows": [[2]],
+      "reference_answer": "SELECT COUNT(*) FROM logs WHERE level = 'WARN';"
+    },
+    {
+      "id": "formal_sql_04",
+      "gate": "g2",
+      "category": "formal_sqlite",
+      "prompt": "Tables `authors(id INT, name TEXT)` and `articles(author_id INT, title TEXT)`. Return ONLY a SQL SELECT returning distinct author names who have written at least one article, ordered ASC.",
+      "setup_sql": "CREATE TABLE authors (id INT, name TEXT); CREATE TABLE articles (author_id INT, title TEXT); INSERT INTO authors VALUES (1,'Ada'),(2,'Ben'),(3,'Cam'); INSERT INTO articles VALUES (3,'T1'),(1,'T2'),(1,'T3');",
+      "expected_rows": [["Ada"], ["Cam"]],
+      "reference_answer": "SELECT DISTINCT a.name FROM authors a JOIN articles ar ON a.id = ar.author_id ORDER BY a.name ASC;"
+    },
+    {
+      "id": "formal_sql_05",
+      "gate": "g2",
+      "category": "formal_sqlite",
+      "prompt": "Table `items(name TEXT, price INT)`. Return ONLY a SQL SELECT returning the name of the single most expensive item.",
+      "setup_sql": "CREATE TABLE items (name TEXT, price INT); INSERT INTO items VALUES ('cable',12),('monitor',320),('mouse',45);",
+      "expected_rows": [["monitor"]],
+      "reference_answer": "SELECT name FROM items ORDER BY price DESC LIMIT 1;"
+    },
+    {
+      "id": "formal_re_01",
+      "gate": "g2",
+      "category": "formal_regex",
+      "prompt": "Return ONLY a Python regex pattern (no quotes, no explanation) matching an ISO date YYYY-MM-DD (full match).",
+      "positives": ["2026-12-25", "1999-01-05"],
+      "negatives": ["26-12-25", "2026/12/25", "2026-1-5", "abcd-ef-gh"],
+      "reference_answer": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    {
+      "id": "formal_re_02",
+      "gate": "g2",
+      "category": "formal_regex",
+      "prompt": "Return ONLY a Python regex pattern (no quotes, no explanation) matching a 6-digit hex color starting with # (case-insensitive, full match).",
+      "positives": ["#ff00aa", "#000000", "#1A2B3C"],
+      "negatives": ["ff00aa", "#fff", "#12345g", "#1234567"],
+      "reference_answer": "^#[0-9a-fA-F]{6}$"
+    },
+    {
+      "id": "formal_re_03",
+      "gate": "g2",
+      "category": "formal_regex",
+      "prompt": "Return ONLY a Python regex pattern (no quotes, no explanation) matching a lowercase alphanumeric identifier starting with a letter or underscore (full match).",
+      "positives": ["foo", "_bar_1", "x2"],
+      "negatives": ["1abc", "Foo", "a-b", ""],
+      "reference_answer": "^[a-z_][a-z0-9_]*$"
+    },
+    {
+      "id": "formal_re_04",
+      "gate": "g2",
+      "category": "formal_regex",
+      "prompt": "Return ONLY a Python regex pattern (no quotes, no explanation) matching a semantic version MAJOR.MINOR.PATCH of digits (full match).",
+      "positives": ["0.1.0", "12.34.56", "1.0.2"],
+      "negatives": ["v1.0.0", "1.0", "1.2.3.4", "a.b.c"],
+      "reference_answer": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    {
+      "id": "formal_param_01",
+      "gate": "g2",
+      "category": "formal_parametric",
+      "template": "linear_arith",
+      "description": "Compute (a * b) + c with seeded integers; return ONLY the integer.",
+      "reference_answer": "PARAMETRIC"
+    },
+    {
+      "id": "formal_param_02",
+      "gate": "g2",
+      "category": "formal_parametric",
+      "template": "modulo_sum",
+      "description": "Compute (a + b) % m with seeded integers; return ONLY the integer.",
+      "reference_answer": "PARAMETRIC"
+    },
+    {
+      "id": "formal_param_03",
+      "gate": "g2",
+      "category": "formal_parametric",
+      "template": "bool_logic",
+      "description": "Evaluate seeded boolean expression and return ONLY True or False.",
+      "reference_answer": "PARAMETRIC"
+    }
+  ]
+}

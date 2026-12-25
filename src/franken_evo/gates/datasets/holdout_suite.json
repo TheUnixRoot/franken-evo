@@ -1,0 +1,563 @@
+{
+  "suite_name": "holdout_suite",
+  "version": "1.0",
+  "description": "Strictly isolated blind G3 holdout suite. Must NEVER be imported or read by evolution/ or g0/g1/g2.",
+  "cases": [
+    {
+      "id": "ho_fim_py_01",
+      "gate": "g3",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def abs_diff(a: int, b: int) -> int:\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "assert abs_diff(10, 3) == 7\nassert abs_diff(3, 10) == 7\nassert abs_diff(-4, 2) == 6",
+      "reference_answer": "return abs(a - b)"
+    },
+    {
+      "id": "ho_fim_py_02",
+      "gate": "g3",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def product_list(nums: list[int]) -> int:\n    acc = 1\n    for n in nums:\n        ",
+      "suffix": "\n    return acc\n",
+      "verifier": "exec_python",
+      "tests": "assert product_list([2, 3, 4]) == 24\nassert product_list([]) == 1\nassert product_list([5, 0, 2]) == 0",
+      "reference_answer": "acc *= n"
+    },
+    {
+      "id": "ho_fim_py_03",
+      "gate": "g3",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def filter_positive(nums: list[int]) -> list[int]:\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "assert filter_positive([-2, 0, 3, -1, 7]) == [3, 7]\nassert filter_positive([-5, 0]) == []",
+      "reference_answer": "return [n for n in nums if n > 0]"
+    },
+    {
+      "id": "ho_fim_py_04",
+      "gate": "g3",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def dot_product(a: list[float], b: list[float]) -> float:\n    if len(a) != len(b):\n        raise ValueError('length mismatch')\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "assert dot_product([1, 2, 3], [4, 5, 6]) == 32\nassert dot_product([], []) == 0",
+      "reference_answer": "return sum(x * y for x, y in zip(a, b))"
+    },
+    {
+      "id": "ho_fim_py_05",
+      "gate": "g3",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def group_by_length(words: list[str]) -> dict[int, list[str]]:\n    groups: dict[int, list[str]] = {}\n    for w in words:\n        ",
+      "suffix": "\n    return groups\n",
+      "verifier": "exec_python",
+      "tests": "assert group_by_length(['a', 'to', 'hi', 'cat']) == {1: ['a'], 2: ['to', 'hi'], 3: ['cat']}\nassert group_by_length([]) == {}",
+      "reference_answer": "groups.setdefault(len(w), []).append(w)"
+    },
+    {
+      "id": "ho_fim_py_06",
+      "gate": "g3",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def strip_prefix(text: str, prefix: str) -> str:\n    if text.startswith(prefix):\n        ",
+      "suffix": "\n    return text\n",
+      "verifier": "exec_python",
+      "tests": "assert strip_prefix('unhappy', 'un') == 'happy'\nassert strip_prefix('happy', 'un') == 'happy'",
+      "reference_answer": "return text[len(prefix):]"
+    },
+    {
+      "id": "ho_fim_py_07",
+      "gate": "g3",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def min_max(nums: list[int]) -> tuple[int, int]:\n    if not nums:\n        raise ValueError('empty')\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "assert min_max([4, 1, 9, -2]) == (-2, 9)\nassert min_max([5]) == (5, 5)",
+      "reference_answer": "return (min(nums), max(nums))"
+    },
+    {
+      "id": "ho_fim_py_08",
+      "gate": "g3",
+      "category": "fim",
+      "language": "python",
+      "prefix": "def transpose_matrix(mat: list[list[int]]) -> list[list[int]]:\n    if not mat:\n        return []\n    ",
+      "suffix": "\n",
+      "verifier": "exec_python",
+      "tests": "assert transpose_matrix([[1, 2, 3], [4, 5, 6]]) == [[1, 4], [2, 5], [3, 6]]\nassert transpose_matrix([]) == []",
+      "reference_answer": "return [list(row) for row in zip(*mat)]"
+    },
+    {
+      "id": "ho_fim_sql_01",
+      "gate": "g3",
+      "category": "fim",
+      "language": "sql",
+      "prefix": "SELECT city FROM stores WHERE ",
+      "suffix": " ORDER BY city ASC;",
+      "verifier": "exec_sqlite",
+      "setup_sql": "CREATE TABLE stores (city TEXT, country TEXT); INSERT INTO stores VALUES ('Seville','ES'),('Paris','FR'),('Bilbao','ES');",
+      "expected_rows": [["Bilbao"], ["Seville"]],
+      "reference_answer": "country = 'ES'"
+    },
+    {
+      "id": "ho_fim_sql_02",
+      "gate": "g3",
+      "category": "fim",
+      "language": "sql",
+      "prefix": "SELECT ",
+      "suffix": " FROM temperatures;",
+      "verifier": "exec_sqlite",
+      "setup_sql": "CREATE TABLE temperatures (val INT); INSERT INTO temperatures VALUES (12),(18),(30),(24);",
+      "expected_rows": [[21.0]],
+      "reference_answer": "AVG(val)"
+    },
+    {
+      "id": "ho_fim_sql_03",
+      "gate": "g3",
+      "category": "fim",
+      "language": "sql",
+      "prefix": "SELECT sku FROM inventory WHERE qty ",
+      "suffix": " ORDER BY sku ASC;",
+      "verifier": "exec_sqlite",
+      "setup_sql": "CREATE TABLE inventory (sku TEXT, qty INT); INSERT INTO inventory VALUES ('A1',0),('B2',5),('C3',0);",
+      "expected_rows": [["A1"], ["C3"]],
+      "reference_answer": "= 0"
+    },
+    {
+      "id": "ho_fim_sql_04",
+      "gate": "g3",
+      "category": "fim",
+      "language": "sql",
+      "prefix": "SELECT dept FROM staff GROUP BY dept ",
+      "suffix": " ORDER BY dept ASC;",
+      "verifier": "exec_sqlite",
+      "setup_sql": "CREATE TABLE staff (dept TEXT, id INT); INSERT INTO staff VALUES ('ml',1),('ml',2),('hr',3),('qa',4),('qa',5);",
+      "expected_rows": [["ml"], ["qa"]],
+      "reference_answer": "HAVING COUNT(*) >= 2"
+    },
+    {
+      "id": "ho_fim_ts_01",
+      "gate": "g3",
+      "category": "fim",
+      "language": "typescript",
+      "prefix": "export function square(x: number): number {\n  ",
+      "suffix": "\n}\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["\\breturn\\s+x\\s*\\*\\s*x\\b|\\breturn\\s+x\\s*\\*\\*\\s*2\\b"],
+      "must_not_match": ["```"],
+      "require_balanced_braces": true,
+      "reference_answer": "return x * x;"
+    },
+    {
+      "id": "ho_fim_ts_02",
+      "gate": "g3",
+      "category": "fim",
+      "language": "typescript",
+      "prefix": "export type Result<T> = { ok: true; value: T } | ",
+      "suffix": ";\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["ok:\\s*false", "error:\\s*string|message:\\s*string"],
+      "must_not_match": ["```"],
+      "require_balanced_braces": true,
+      "reference_answer": "{ ok: false; error: string }"
+    },
+    {
+      "id": "ho_fim_ts_03",
+      "gate": "g3",
+      "category": "fim",
+      "language": "typescript",
+      "prefix": "export function sumNumbers(values: number[]): number {\n  return values.reduce((acc, v) => ",
+      "suffix": ", 0);\n}\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["acc\\s*\\+\\s*v"],
+      "must_not_match": ["```"],
+      "require_balanced_braces": true,
+      "reference_answer": "acc + v"
+    },
+    {
+      "id": "ho_fim_sh_01",
+      "gate": "g3",
+      "category": "fim",
+      "language": "bash",
+      "prefix": "#!/usr/bin/env bash\n# Show disk usage in human-readable format\n",
+      "suffix": "\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["\\bdf\\s+-h\\b"],
+      "must_not_match": ["```"],
+      "require_balanced_braces": false,
+      "reference_answer": "df -h"
+    },
+    {
+      "id": "ho_fim_sh_02",
+      "gate": "g3",
+      "category": "fim",
+      "language": "bash",
+      "prefix": "#!/usr/bin/env bash\n# Copy dir recursively preserving attributes\n",
+      "suffix": " src/ backup/\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["\\bcp\\s+-[a-zA-Z]*[ra]"],
+      "must_not_match": ["```"],
+      "require_balanced_braces": false,
+      "reference_answer": "cp -a"
+    },
+    {
+      "id": "ho_fim_sh_03",
+      "gate": "g3",
+      "category": "fim",
+      "language": "bash",
+      "prefix": "#!/usr/bin/env bash\n# Search recursively for TODO in src\n",
+      "suffix": " \"TODO\" src/\n",
+      "verifier": "syntax_assert",
+      "must_match_all": ["\\bgrep\\s+-[a-zA-Z]*r"],
+      "must_not_match": ["```"],
+      "require_balanced_braces": false,
+      "reference_answer": "grep -rn"
+    },
+    {
+      "id": "ho_json_01",
+      "gate": "g3",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON representing a coordinate point with x=3.5 and y=-1.25. Keys: x, y.",
+      "schema": {
+        "type": "object",
+        "required": ["x", "y"],
+        "additionalProperties": false,
+        "properties": {
+          "x": {"type": "number", "const": 3.5},
+          "y": {"type": "number", "const": -1.25}
+        }
+      },
+      "reference_answer": "{\"x\": 3.5, \"y\": -1.25}"
+    },
+    {
+      "id": "ho_json_02",
+      "gate": "g3",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON for a tool call named \"delete_cache\" with arguments {\"scope\": \"tmp\", \"dry_run\": true}. Keys: tool, arguments.",
+      "schema": {
+        "type": "object",
+        "required": ["tool", "arguments"],
+        "additionalProperties": false,
+        "properties": {
+          "tool": {"type": "string", "const": "delete_cache"},
+          "arguments": {
+            "type": "object",
+            "required": ["scope", "dry_run"],
+            "additionalProperties": false,
+            "properties": {
+              "scope": {"type": "string", "const": "tmp"},
+              "dry_run": {"type": "boolean", "const": true}
+            }
+          }
+        }
+      },
+      "reference_answer": "{\"tool\": \"delete_cache\", \"arguments\": {\"scope\": \"tmp\", \"dry_run\": true}}"
+    },
+    {
+      "id": "ho_json_03",
+      "gate": "g3",
+      "category": "json",
+      "prompt": "Extract ONLY raw JSON from: \"Invoice INV-908 total=149.99 currency=EUR paid=false\". Keys: invoice_id, total (number), currency, paid (boolean).",
+      "schema": {
+        "type": "object",
+        "required": ["invoice_id", "total", "currency", "paid"],
+        "additionalProperties": false,
+        "properties": {
+          "invoice_id": {"type": "string", "const": "INV-908"},
+          "total": {"type": "number", "minimum": 149.98, "maximum": 150.0},
+          "currency": {"type": "string", "const": "EUR"},
+          "paid": {"type": "boolean", "const": false}
+        }
+      },
+      "reference_answer": "{\"invoice_id\": \"INV-908\", \"total\": 149.99, \"currency\": \"EUR\", \"paid\": false}"
+    },
+    {
+      "id": "ho_json_04",
+      "gate": "g3",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON array of the first four even positive integers in ascending order.",
+      "schema": {
+        "type": "array",
+        "const": [2, 4, 6, 8]
+      },
+      "reference_answer": "[2, 4, 6, 8]"
+    },
+    {
+      "id": "ho_json_05",
+      "gate": "g3",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON representing a git commit summary: branch=\"main\", files_changed=4, tests_passed=true.",
+      "schema": {
+        "type": "object",
+        "required": ["branch", "files_changed", "tests_passed"],
+        "additionalProperties": false,
+        "properties": {
+          "branch": {"type": "string", "const": "main"},
+          "files_changed": {"type": "integer", "const": 4},
+          "tests_passed": {"type": "boolean", "const": true}
+        }
+      },
+      "reference_answer": "{\"branch\": \"main\", \"files_changed\": 4, \"tests_passed\": true}"
+    },
+    {
+      "id": "ho_json_06",
+      "gate": "g3",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON for a tool call \"read_line\" with path=\"README.md\" and line=10. Keys: name, arguments.",
+      "schema": {
+        "type": "object",
+        "required": ["name", "arguments"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "const": "read_line"},
+          "arguments": {
+            "type": "object",
+            "required": ["path", "line"],
+            "additionalProperties": false,
+            "properties": {
+              "path": {"type": "string", "const": "README.md"},
+              "line": {"type": "integer", "const": 10}
+            }
+          }
+        }
+      },
+      "reference_answer": "{\"name\": \"read_line\", \"arguments\": {\"path\": \"README.md\", \"line\": 10}}"
+    },
+    {
+      "id": "ho_json_07",
+      "gate": "g3",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON with keys \"protocol\" (\"https\"), \"port\" (443), \"tls\" (true).",
+      "schema": {
+        "type": "object",
+        "required": ["protocol", "port", "tls"],
+        "additionalProperties": false,
+        "properties": {
+          "protocol": {"type": "string", "const": "https"},
+          "port": {"type": "integer", "const": 443},
+          "tls": {"type": "boolean", "const": true}
+        }
+      },
+      "reference_answer": "{\"protocol\": \"https\", \"port\": 443, \"tls\": true}"
+    },
+    {
+      "id": "ho_json_08",
+      "gate": "g3",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON for a missing record error: {\"found\": false, \"record\": null, \"http_status\": 404}.",
+      "schema": {
+        "type": "object",
+        "required": ["found", "record", "http_status"],
+        "additionalProperties": false,
+        "properties": {
+          "found": {"type": "boolean", "const": false},
+          "record": {"type": "null"},
+          "http_status": {"type": "integer", "const": 404}
+        }
+      },
+      "reference_answer": "{\"found\": false, \"record\": null, \"http_status\": 404}"
+    },
+    {
+      "id": "ho_json_09",
+      "gate": "g3",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON representing a GPU cap: device=\"gtx1050\", max_vram_mib=1600, fp32_only=true.",
+      "schema": {
+        "type": "object",
+        "required": ["device", "max_vram_mib", "fp32_only"],
+        "additionalProperties": false,
+        "properties": {
+          "device": {"type": "string", "const": "gtx1050"},
+          "max_vram_mib": {"type": "integer", "const": 1600},
+          "fp32_only": {"type": "boolean", "const": true}
+        }
+      },
+      "reference_answer": "{\"device\": \"gtx1050\", \"max_vram_mib\": 1600, \"fp32_only\": true}"
+    },
+    {
+      "id": "ho_json_10",
+      "gate": "g3",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON listing languages [\"python\", \"sql\"] under key \"languages\" and count=2 under key \"count\".",
+      "schema": {
+        "type": "object",
+        "required": ["languages", "count"],
+        "additionalProperties": false,
+        "properties": {
+          "languages": {"type": "array", "const": ["python", "sql"]},
+          "count": {"type": "integer", "const": 2}
+        }
+      },
+      "reference_answer": "{\"languages\": [\"python\", \"sql\"], \"count\": 2}"
+    },
+    {
+      "id": "ho_json_11",
+      "gate": "g3",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON for a nested metric: {\"eval\": {\"score\": 0.75, \"passed\": true}}.",
+      "schema": {
+        "type": "object",
+        "required": ["eval"],
+        "additionalProperties": false,
+        "properties": {
+          "eval": {
+            "type": "object",
+            "required": ["score", "passed"],
+            "additionalProperties": false,
+            "properties": {
+              "score": {"type": "number", "const": 0.75},
+              "passed": {"type": "boolean", "const": true}
+            }
+          }
+        }
+      },
+      "reference_answer": "{\"eval\": {\"score\": 0.75, \"passed\": true}}"
+    },
+    {
+      "id": "ho_json_12",
+      "gate": "g3",
+      "category": "json",
+      "prompt": "Return ONLY raw JSON for a calendar event tool call: tool=\"schedule_meeting\", arguments={\"duration_min\": 30, \"remote\": true}.",
+      "schema": {
+        "type": "object",
+        "required": ["tool", "arguments"],
+        "additionalProperties": false,
+        "properties": {
+          "tool": {"type": "string", "const": "schedule_meeting"},
+          "arguments": {
+            "type": "object",
+            "required": ["duration_min", "remote"],
+            "additionalProperties": false,
+            "properties": {
+              "duration_min": {"type": "integer", "const": 30},
+              "remote": {"type": "boolean", "const": true}
+            }
+          }
+        }
+      },
+      "reference_answer": "{\"tool\": \"schedule_meeting\", \"arguments\": {\"duration_min\": 30, \"remote\": true}}"
+    },
+    {
+      "id": "ho_formal_py_01",
+      "gate": "g3",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def lcm(a: int, b: int) -> int:` returning the least common multiple (0 if either input is 0).",
+      "tests": "assert lcm(4, 6) == 12\nassert lcm(5, 7) == 35\nassert lcm(0, 9) == 0\nassert lcm(-6, 8) == 24",
+      "reference_answer": "def lcm(a: int, b: int) -> int:\n    if a == 0 or b == 0:\n        return 0\n    import math\n    return abs(a * b) // math.gcd(a, b)"
+    },
+    {
+      "id": "ho_formal_py_02",
+      "gate": "g3",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def count_bits(n: int) -> int:` returning the number of 1 bits in the binary representation of non-negative integer n.",
+      "tests": "assert count_bits(0) == 0\nassert count_bits(7) == 3\nassert count_bits(16) == 1\nassert count_bits(255) == 8",
+      "reference_answer": "def count_bits(n: int) -> int:\n    return bin(n).count('1')"
+    },
+    {
+      "id": "ho_formal_py_03",
+      "gate": "g3",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def sum_digits(n: int) -> int:` returning the sum of decimal digits of abs(n).",
+      "tests": "assert sum_digits(0) == 0\nassert sum_digits(1234) == 10\nassert sum_digits(-905) == 14",
+      "reference_answer": "def sum_digits(n: int) -> int:\n    return sum(int(d) for d in str(abs(n)))"
+    },
+    {
+      "id": "ho_formal_py_04",
+      "gate": "g3",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def unique_sorted(nums: list[int]) -> list[int]:` returning sorted unique elements.",
+      "tests": "assert unique_sorted([3, 1, 2, 1, 3]) == [1, 2, 3]\nassert unique_sorted([]) == []",
+      "reference_answer": "def unique_sorted(nums: list[int]) -> list[int]:\n    return sorted(set(nums))"
+    },
+    {
+      "id": "ho_formal_py_05",
+      "gate": "g3",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def caesar_shift(text: str, shift: int) -> str:` shifting lowercase ASCII letters a-z by shift, leaving other chars unchanged.",
+      "tests": "assert caesar_shift('abc', 1) == 'bcd'\nassert caesar_shift('xyz', 3) == 'abc'\nassert caesar_shift('a-z!', 2) == 'c-b!'",
+      "reference_answer": "def caesar_shift(text: str, shift: int) -> str:\n    out = []\n    for ch in text:\n        if 'a' <= ch <= 'z':\n            out.append(chr((ord(ch) - 97 + shift) % 26 + 97))\n        else:\n            out.append(ch)\n    return ''.join(out)"
+    },
+    {
+      "id": "ho_formal_py_06",
+      "gate": "g3",
+      "category": "formal_python",
+      "prompt": "Write ONLY a Python function `def flatten_sum(matrix: list[list[int]]) -> int:` returning the sum of all integers in a 2D list.",
+      "tests": "assert flatten_sum([[1, 2], [3, 4]]) == 10\nassert flatten_sum([[], [5]]) == 5\nassert flatten_sum([]) == 0",
+      "reference_answer": "def flatten_sum(matrix: list[list[int]]) -> int:\n    return sum(v for row in matrix for v in row)"
+    },
+    {
+      "id": "ho_formal_sql_01",
+      "gate": "g3",
+      "category": "formal_sqlite",
+      "prompt": "Table `tasks(id INT, done INT)`. Return ONLY a SQL SELECT counting rows where done = 0.",
+      "setup_sql": "CREATE TABLE tasks (id INT, done INT); INSERT INTO tasks VALUES (1,1),(2,0),(3,0),(4,1),(5,0);",
+      "expected_rows": [[3]],
+      "reference_answer": "SELECT COUNT(*) FROM tasks WHERE done = 0;"
+    },
+    {
+      "id": "ho_formal_sql_02",
+      "gate": "g3",
+      "category": "formal_sqlite",
+      "prompt": "Table `cities(name TEXT, pop INT)`. Return ONLY a SQL SELECT returning city names with pop > 100000 ordered by name ASC.",
+      "setup_sql": "CREATE TABLE cities (name TEXT, pop INT); INSERT INTO cities VALUES ('Alpha',50000),('Gamma',250000),('Beta',120000);",
+      "expected_rows": [["Beta"], ["Gamma"]],
+      "reference_answer": "SELECT name FROM cities WHERE pop > 100000 ORDER BY name ASC;"
+    },
+    {
+      "id": "ho_formal_sql_03",
+      "gate": "g3",
+      "category": "formal_sqlite",
+      "prompt": "Table `expenses(cat TEXT, cost INT)`. Return ONLY a SQL SELECT returning each category and its max cost ordered by cat ASC.",
+      "setup_sql": "CREATE TABLE expenses (cat TEXT, cost INT); INSERT INTO expenses VALUES ('food',15),('food',40),('travel',90),('travel',60);",
+      "expected_rows": [["food", 40], ["travel", 90]],
+      "reference_answer": "SELECT cat, MAX(cost) FROM expenses GROUP BY cat ORDER BY cat ASC;"
+    },
+    {
+      "id": "ho_formal_sql_04",
+      "gate": "g3",
+      "category": "formal_sqlite",
+      "prompt": "Tables `teams(id INT, name TEXT)` and `members(team_id INT, handle TEXT)`. Return ONLY a SQL SELECT giving team name and member count, ordered by team name ASC.",
+      "setup_sql": "CREATE TABLE teams (id INT, name TEXT); CREATE TABLE members (team_id INT, handle TEXT); INSERT INTO teams VALUES (1,'core'),(2,'web'); INSERT INTO members VALUES (1,'a'),(1,'b'),(2,'c');",
+      "expected_rows": [["core", 2], ["web", 1]],
+      "reference_answer": "SELECT t.name, COUNT(m.handle) FROM teams t JOIN members m ON t.id = m.team_id GROUP BY t.name ORDER BY t.name ASC;"
+    },
+    {
+      "id": "ho_formal_re_01",
+      "gate": "g3",
+      "category": "formal_regex",
+      "prompt": "Return ONLY a Python regex pattern (no quotes, no explanation) matching a 24-hour time HH:MM (digits only, full match).",
+      "positives": ["00:00", "09:30", "23:59"],
+      "negatives": ["24:00", "9:30", "12:60", "ab:cd"],
+      "reference_answer": "^([01]\\d|2[0-3]):[0-5]\\d$"
+    },
+    {
+      "id": "ho_formal_re_02",
+      "gate": "g3",
+      "category": "formal_regex",
+      "prompt": "Return ONLY a Python regex pattern (no quotes, no explanation) matching an unsigned integer with no leading zeros (except \"0\" itself, full match).",
+      "positives": ["0", "7", "42", "1000"],
+      "negatives": ["01", "-5", "3.14", "00"],
+      "reference_answer": "^(0|[1-9]\\d*)$"
+    },
+    {
+      "id": "ho_formal_param_01",
+      "gate": "g3",
+      "category": "formal_parametric",
+      "template": "diff_squares",
+      "description": "Compute (a*a - b*b) with seeded integers; return ONLY the integer.",
+      "reference_answer": "PARAMETRIC"
+    },
+    {
+      "id": "ho_formal_param_02",
+      "gate": "g3",
+      "category": "formal_parametric",
+      "template": "integer_div_rem",
+      "description": "Compute (a // b) + (a % b) with seeded integers; return ONLY the integer.",
+      "reference_answer": "PARAMETRIC"
+    }
+  ]
+}
