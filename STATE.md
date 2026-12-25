@@ -43,4 +43,12 @@
   - Nota honesta: automatización Chrome sigue limitada por ausencia de `DevToolsActivePort` en este host; todos los endpoints FastAPI sobre `runs/gtx1050_qwen05b` verificados con HTTP 200. Ver `REPORT.md` completo.
 - **H7 · Revisión Adversarial y Tests de Regresión:** COMPLETADO
   - `tests/test_h7_adversarial.py`: 6/6 PASS (extremos SLERP/TIES opuestos/colineales/zero-norm/FP16, genomas vacíos/NaN/OOB, endurecimiento de `sandbox.py` contra `builtins`/`pickle`/`load_extension`/stdout spam/ReDoS sin huérfanos `franken_sb_*`, XSS/traversal/OOM en consola web, paridad exacta `generate_greedy_batch` vs `generate_greedy`, **0.00 MiB de fuga VRAM tras 12 evals consecutivas en GTX 1050** sobre baseline cuBLAS `8.12 MiB`, y genoma extremo **36 capas** con offload *pinned* CPU `<= 1600 MiB`).
-- **H8 · Documentación Final, CI y `DONE.flag`:** EN CURSO
+- **H8 · Documentación Final, CI y `DONE.flag`:** COMPLETADO
+  - `README.md` técnico completo en español con cifras reales verificadas de H6, guía Continue.dev / `llama.cpp` y plantilla de escalado 3B/7B.
+  - `.github/workflows/ci.yml` añadido (`ruff check .` + `pytest -q` en CPU).
+  - Pasada final completa (`ruff check .`, `pytest -q` 30 tests H0–H7, CLI smoke `probe`/`doctor`/`--help` y API web sobre campaña real) verificada.
+  - `DONE.flag` creado.
+
+## Resumen de commits atómicos
+
+- H0 (`6bb263b`) → H1 (`532f23b`) → H2 (`e5047d7`) → H3 (`9f84fdf`) → H4 (`e6ee17f`) → H5 (`7841f4b`) → H6 (`b91b06a`) → H7 (`2cb8de5`) → H8 (final).
