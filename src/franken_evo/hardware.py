@@ -210,8 +210,11 @@ def get_cuda_memory_stats_mib(device_index: int = 0) -> dict[str, float]:
 def reset_cuda_peak_stats(device_index: int = 0) -> None:
     import torch
 
-    if torch.cuda.is_available():
-        torch.cuda.reset_peak_memory_stats(device_index)
+    if torch.cuda.is_available() and torch.cuda.is_initialized():
+        try:
+            torch.cuda.reset_peak_memory_stats(device_index)
+        except RuntimeError:
+            pass
 
 
 def maybe_release_vram(

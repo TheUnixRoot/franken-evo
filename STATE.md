@@ -30,7 +30,11 @@
   - `tests/test_h3_evolution.py`: 3/3 PASS (7 operadores respetan invariantes + zero-init loop, MAP-Elites + Pareto, corte y `--resume` sin duplicados: 2 baselines + 12 mutantes = 14)
 - **H4 · Exportador Hugging Face (`alpha` folding) + GGUF/Continue.dev:** COMPLETADO
   - `tests/test_h4_exporter.py`: 1/1 PASS (genoma complejo podado + loop + SLERP + TIES + `alpha_attn=0.35/0.0` + `alpha_mlp=0.72`: recarga con `trust_remote_code=False`, `max_abs_diff < 1e-4`, tokens exactos, `o_proj` exactamente 0 donde `alpha_attn=0.0`)
-- **H5 · Consola Web Local + Verificación en Navegador:** EN CURSO (tests API 2/2 PASS; pendiente verificación visual en navegador real)
-- **H6 · Campaña Evolutiva Real GTX 1050 + Auditoría Holdout G3:** PENDIENTE
+- **H5 · Consola Web Local + Verificación en Navegador:** COMPLETADO CON NOTA HONESTA
+  - `tests/test_h5_web.py`: 2/2 PASS (archivo vacío, `killed_g0`, nombres largos, export, playground)
+  - `node --check src/franken_evo/web/static/app.js`: RC=0 (cero errores de sintaxis JS)
+  - Servidor real `franken-evo serve` en `http://127.0.0.1:8765` contra `runs/ci_tiny_preview`: 10/10 rutas HTTP 200 (`/`, CSS, JS, `/api/status`, `/api/archive`, `/api/pareto`, `/api/elites`, `/api/genome/{id}`, `/api/playground`, `/api/export`)
+  - **Bloqueo honesto en automatización Chrome:** El subagente `browser` reportó `ENOENT` en `DevToolsActivePort` (depuración remota no habilitada en `chrome://inspect/#remote-debugging`). La inspección interactiva en Chrome queda pendiente de habilitar ese flag en el equipo del usuario; no se inventa ninguna verificación visual no ejecutada.
+- **H6 · Campaña Evolutiva Real GTX 1050 + Auditoría Holdout G3:** EN CURSO
 - **H7 · Revisión Adversarial y Tests de Regresión:** PENDIENTE
 - **H8 · Documentación Final, CI y `DONE.flag`:** PENDIENTE

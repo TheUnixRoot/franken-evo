@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>franken-evo · Consola Evolutiva Local</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-dot"></div>
+      <div>
+        <h1>franken-evo</h1>
+        <p class="subtitle" id="runSubtitle">Cargando ejecución...</p>
+      </div>
+    </div>
+    <div class="kpi-strip" id="kpiStrip">
+      <div class="kpi"><span class="kpi-label">Evaluados</span><strong id="kpiEval">0</strong></div>
+      <div class="kpi"><span class="kpi-label">Killed G0</span><strong id="kpiKilled">0</strong></div>
+      <div class="kpi"><span class="kpi-label">OOM Skip</span><strong id="kpiOom">0</strong></div>
+      <div class="kpi"><span class="kpi-label">Mejor Score</span><strong id="kpiBest">—</strong></div>
+      <div class="kpi"><span class="kpi-label">Pico VRAM</span><strong id="kpiVram">—</strong></div>
+      <div class="kpi"><span class="kpi-label">Modo</span><strong id="kpiMode">—</strong></div>
+    </div>
+    <div class="actions">
+      <button id="refreshBtn" class="btn btn-secondary" type="button">Actualizar</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="emptyBanner" class="card banner hidden">
+      <h2>Archivo evolutivo vacío</h2>
+      <p>Ejecuta <code>franken-evo evolve --config configs/gtx1050_qwen05b.yaml</code> o apunta <code>--run-dir</code> a una campaña existente.</p>
+    </section>
+
+    <div class="grid-2">
+      <!-- Frontera de Pareto -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Frontera de Pareto (Score G1+G2 vs tok/s)</h2>
+          <div class="legend">
+            <span><i class="dot dot-instruct"></i>Base Instruct</span>
+            <span><i class="dot dot-coder"></i>Base Coder</span>
+            <span><i class="dot dot-mutant"></i>Mutante</span>
+            <span><i class="dot dot-elite"></i>Pareto</span>
+          </div>
+        </div>
+        <div id="paretoChart" class="chart-wrap"></div>
+      </section>
+
+      <!-- Mapa MAP-Elites -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Mapa MAP-Elites (Anatomía × Especialidad)</h2>
+          <span class="badge" id="elitesBadge">0 / 9 nichos</span>
+        </div>
+        <div id="mapElitesGrid" class="elites-grid"></div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <!-- Rayos X Anatómico de Capas -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Rayos X Anatómico de Capas</h2>
+          <div class="selected-meta" id="selectedMeta">Selecciona un genoma</div>
+        </div>
+        <div id="layerXray" class="xray-list"></div>
+      </section>
+
+      <!-- Árbol Genealógico + Matriz de Gates -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Genealogía y Matriz de Gates</h2>
+          <span class="badge" id="selectedStatus">—</span>
+        </div>
+        <div id="lineageView" class="lineage-strip"></div>
+        <div id="diffSummary" class="diff-summary"></div>
+        <div class="table-wrap">
+          <table class="data-table" id="gateTable">
+            <thead>
+              <tr><th>Gate</th><th>Caso</th><th>Categoría</th><th>Estado</th><th>Detalle</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Archivo tabular rápido -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Archivo Evolutivo</h2>
+        <input id="archiveFilter" class="input-sm" type="search" placeholder="Filtrar por id, op, estado..." />
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="archiveTable">
+          <thead>
+            <tr>
+              <th>ID</th><th>Rol</th><th>Estado</th><th>Capas</th><th>Operador</th>
+              <th>Score</th><th>FIM</th><th>JSON</th><th>Formal</th><th>tok/s</th><th>VRAM (MiB)</th><th>PPL</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <!-- Playground en vivo -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Playground en Vivo (Base vs Campeón)</h2>
+          <select id="pgTask" class="input-sm">
+            <option value="fim">FIM (&lt;|fim_prefix|&gt;...&lt;|fim_middle|&gt;)</option>
+            <option value="json">JSON Estricto</option>
+            <option value="raw">Texto / Código</option>
+          </select>
+        </div>
+        <div class="pg-controls">
+          <label>Base <select id="pgBaseSelect" class="input-sm"></select></label>
+          <label>Campeón <select id="pgChampSelect" class="input-sm"></select></label>
+          <label>Max tokens <input id="pgMaxTokens" class="input-sm num-in" type="number" min="4" max="256" value="64" /></label>
+          <button id="pgRunBtn" class="btn btn-primary" type="button">Ejecutar inferencia</button>
+        </div>
+        <div id="pgFimInputs" class="pg-inputs">
+          <label>Prefix <textarea id="pgPrefix" rows="3">def square(n: int) -> int:
+    </textarea></label>
+          <label>Suffix <textarea id="pgSuffix" rows="2">
+</textarea></label>
+        </div>
+        <div id="pgPromptInput" class="pg-inputs hidden">
+          <label>Prompt <textarea id="pgPrompt" rows="4">Return ONLY raw JSON with keys "ok" (true) and "version" ("1.0").</textarea></label>
+        </div>
+        <div id="pgResults" class="pg-compare">
+          <div class="pg-pane">
+            <div class="pg-pane-head"><span>Base</span><span id="pgBaseStats">—</span></div>
+            <pre id="pgBaseOut" class="code-out">Sin ejecutar.</pre>
+          </div>
+          <div class="pg-pane">
+            <div class="pg-pane-head"><span>Campeón</span><span id="pgChampStats">—</span></div>
+            <pre id="pgChampOut" class="code-out">Sin ejecutar.</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exportación HF + GGUF + Continue.dev -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Exportación Hugging Face / GGUF / Continue.dev</h2>
+          <div class="pg-controls-inline">
+            <select id="expDtype" class="input-sm">
+              <option value="float32">FP32 exacto</option>
+              <option value="float16">FP16 compacto</option>
+            </select>
+            <button id="expBtn" class="btn btn-primary" type="button">Exportar seleccionado</button>
+          </div>
+        </div>
+        <div id="expStatus" class="muted-note">Selecciona un genoma y pulsa «Exportar seleccionado».</div>
+        <div class="snippet-block">
+          <div class="snippet-head"><span>Comandos llama.cpp</span><button class="btn-mini" data-copy="expGguf" type="button">Copiar</button></div>
+          <pre id="expGguf" class="code-out">—</pre>
+        </div>
+        <div class="snippet-block">
+          <div class="snippet-head"><span>Snippet Continue.dev</span><button class="btn-mini" data-copy="expContinue" type="button">Copiar</button></div>
+          <pre id="expContinue" class="code-out">—</pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="tooltip" class="tooltip hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
