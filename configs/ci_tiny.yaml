@@ -1,0 +1,76 @@
+name: ci_tiny
+description: "Synthetic tiny Qwen2 configuration for fast CPU unit/integration tests (< 15 s)"
+seed: 7
+synthetic_tiny:
+  vocab_size: 256
+  hidden_size: 64
+  intermediate_size: 128
+  num_hidden_layers: 6
+  num_attention_heads: 4
+  num_key_value_heads: 2
+  max_position_embeddings: 256
+  tie_word_embeddings: true
+models:
+  - name: tiny_instruct
+    model_id: synthetic://tiny_instruct
+    role: instruct
+  - name: tiny_coder
+    model_id: synthetic://tiny_coder
+    role: coder
+
+runtime:
+  mode: cpu_fp32
+  vram_budget_mib: 1600
+  vram_gc_threshold_mib: 1350
+  layer_cache_budget_mib: 256
+  allow_cpu_fallback: true
+  max_seq_len: 128
+  dtype_storage: float32
+  dtype_compute: float32
+  pin_offloaded_layers: false
+
+genome:
+  protected_head_layers: 1
+  protected_tail_layers: 1
+  min_layers: 3
+  max_layers: 10
+  zero_init_alpha_min: 0.05
+  zero_init_alpha_max: 0.15
+
+gates:
+  evolution_suite: default
+  ppl_max_ratio: 25.0
+  ngram_size: 4
+  max_repeated_ngram_ratio: 0.99
+  max_new_tokens_g0: 12
+  max_new_tokens_g1_fim: 12
+  max_new_tokens_g1_json: 12
+  max_new_tokens_g2: 12
+  sandbox_timeout_s: 2.0
+  g0_only_chars: 256
+
+evolution:
+  max_mutants: 12
+  max_wall_minutes: 5
+  initial_seeds_per_parent: 1
+  refine_every_n_mutants: 5
+  refine_candidates: 3
+  refine_sigma: 0.08
+  min_layers_pruned_fast_delta: -1
+  max_layers_standard_delta: 1
+  specialty_margin: 0.05
+  output_dir: runs/ci_tiny
+  resume: false
+  operator_weights:
+    insert_loop: 0.18
+    prune_layer: 0.15
+    prune_sublayer: 0.15
+    splice_sibling: 0.16
+    blend_slerp_or_ties: 0.16
+    crossover: 0.10
+    continuous_refine: 0.10
+
+export:
+  output_dir: exports/ci_tiny_hf
+  gguf_quant: Q4_K_M
+  continue_port: 8080

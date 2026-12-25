@@ -1,0 +1,67 @@
+name: gtx1050_qwen05b
+description: "Default GTX 1050 (2 GB VRAM, Pascal sm_61) hybrid FP32 evolution for Qwen2.5-0.5B Instruct + Coder"
+seed: 42
+models:
+  - name: qwen25_05b_instruct
+    model_id: Qwen/Qwen2.5-0.5B-Instruct
+    role: instruct
+  - name: qwen25_05b_coder
+    model_id: Qwen/Qwen2.5-Coder-0.5B-Instruct
+    role: coder
+
+runtime:
+  mode: auto
+  vram_budget_mib: 1600
+  vram_gc_threshold_mib: 1350
+  layer_cache_budget_mib: 650
+  allow_cpu_fallback: true
+  max_seq_len: 1024
+  dtype_storage: float16
+  dtype_compute: float32
+  pin_offloaded_layers: true
+
+genome:
+  protected_head_layers: 2
+  protected_tail_layers: 1
+  min_layers: 16
+  max_layers: 34
+  zero_init_alpha_min: 0.05
+  zero_init_alpha_max: 0.15
+
+gates:
+  evolution_suite: default
+  ppl_max_ratio: 1.45
+  ngram_size: 4
+  max_repeated_ngram_ratio: 0.35
+  max_new_tokens_g0: 48
+  max_new_tokens_g1_fim: 96
+  max_new_tokens_g1_json: 160
+  max_new_tokens_g2: 128
+  sandbox_timeout_s: 3.0
+  g0_only_chars: 1200
+
+evolution:
+  max_mutants: 60
+  max_wall_minutes: 45
+  initial_seeds_per_parent: 2
+  refine_every_n_mutants: 8
+  refine_candidates: 4
+  refine_sigma: 0.08
+  min_layers_pruned_fast_delta: -2
+  max_layers_standard_delta: 2
+  specialty_margin: 0.05
+  output_dir: runs/gtx1050_qwen05b
+  resume: false
+  operator_weights:
+    insert_loop: 0.20
+    prune_layer: 0.14
+    prune_sublayer: 0.12
+    splice_sibling: 0.18
+    blend_slerp_or_ties: 0.20
+    crossover: 0.10
+    continuous_refine: 0.06
+
+export:
+  output_dir: exports/champion_qwen05b_hf
+  gguf_quant: Q4_K_M
+  continue_port: 8080

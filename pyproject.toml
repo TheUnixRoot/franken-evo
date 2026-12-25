@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "franken-evo"
+version = "0.1.0"
+description = "Zero-gradient evolutionary engine for Franken-models and recurrent depth with deterministic gates"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "torch>=2.4,<2.7",
+    "transformers>=4.46,<5.0",
+    "safetensors>=0.4",
+    "pydantic>=2.7,<3.0",
+    "pyyaml>=6.0",
+    "jsonschema>=4.22",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "numpy>=1.26",
+    "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "httpx>=0.27",
+]
+cma = [
+    "cma>=3.3",
+]
+
+[project.scripts]
+franken-evo = "franken_evo.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+franken_evo = [
+    "gates/datasets/*.json",
+    "web/static/*",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
