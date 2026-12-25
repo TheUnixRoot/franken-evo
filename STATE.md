@@ -15,15 +15,22 @@
 
 ## Estado por hitos
 
-- **H0 · Inicialización, sonda de hardware y entorno:** COMPLETADO
+- **H0 · Inicialización, sonda de hardware y entorno:** COMPLETADO (`6bb263b`)
   - `franken-evo probe --json`: PASS (`sm_61`, `cuda_available=true`, `gtx1050_hybrid_fp32`)
   - `franken-evo doctor --config configs/gtx1050_qwen05b.yaml`: 14/14 PASS
   - `tests/test_h0_hardware.py`: 5/5 PASS
-- **H1 · Genoma IR + VirtualFrankenModel + Híbrido Pascal:** PENDIENTE DE VERIFICACIÓN
-- **H2 · Gates Deterministas + Sandbox + Aislamiento AST G3:** PENDIENTE DE VERIFICACIÓN
-- **H3 · Motor Evolutivo MAP-Elites + Mutaciones + `--resume`:** PENDIENTE DE VERIFICACIÓN
-- **H4 · Exportador Hugging Face (`alpha` folding) + GGUF/Continue.dev:** PENDIENTE DE VERIFICACIÓN
-- **H5 · Consola Web Local + Verificación en Navegador:** PENDIENTE DE VERIFICACIÓN
+- **H1 · Genoma IR + VirtualFrankenModel + Híbrido Pascal:** COMPLETADO
+  - `tests/test_h1_virtual_model.py`: 7/7 PASS (paridad numérica `< 1e-4` vs `Qwen2ForCausalLM`, KV-cache greedy, SLERP edge cases, `alpha=0` skip, smoke CUDA `gtx1050_hybrid_fp32` en GTX 1050 `< 1600 MiB`)
+  - Nota técnica: `transformers 4.57.6` devuelve `hidden_states` directo en `Qwen2DecoderLayer.forward` (no tupla) y exige sincronizar `config.layer_types` con `num_hidden_layers`.
+- **H2 · Gates Deterministas + Sandbox + Aislamiento AST G3:** COMPLETADO
+  - `evolution_suite.json`: 84 casos (36 FIM + 26 JSON/Tools + 22 Formal/Paramétricos) — 100% referencias PASS, vacío/basura 0%
+  - `holdout_suite.json`: 44 casos disjuntos (18 FIM + 12 JSON/Tools + 14 Formal/Paramétricos) — 100% referencias PASS, vacío/basura 0%
+  - `tests/test_h2_gates.py`: 6/6 PASS (incluye aislamiento AST de `g3_holdout` y seguridad/timeout de `sandbox.py`)
+- **H3 · Motor Evolutivo MAP-Elites + Mutaciones + `--resume`:** COMPLETADO
+  - `tests/test_h3_evolution.py`: 3/3 PASS (7 operadores respetan invariantes + zero-init loop, MAP-Elites + Pareto, corte y `--resume` sin duplicados: 2 baselines + 12 mutantes = 14)
+- **H4 · Exportador Hugging Face (`alpha` folding) + GGUF/Continue.dev:** COMPLETADO
+  - `tests/test_h4_exporter.py`: 1/1 PASS (genoma complejo podado + loop + SLERP + TIES + `alpha_attn=0.35/0.0` + `alpha_mlp=0.72`: recarga con `trust_remote_code=False`, `max_abs_diff < 1e-4`, tokens exactos, `o_proj` exactamente 0 donde `alpha_attn=0.0`)
+- **H5 · Consola Web Local + Verificación en Navegador:** EN CURSO (tests API 2/2 PASS; pendiente verificación visual en navegador real)
 - **H6 · Campaña Evolutiva Real GTX 1050 + Auditoría Holdout G3:** PENDIENTE
 - **H7 · Revisión Adversarial y Tests de Regresión:** PENDIENTE
 - **H8 · Documentación Final, CI y `DONE.flag`:** PENDIENTE
