@@ -202,6 +202,7 @@ def _cmd_audit(args: argparse.Namespace) -> int:
                 max_new_tokens_json=cfg.gates.max_new_tokens_g1_json,
                 max_new_tokens_formal=cfg.gates.max_new_tokens_g2,
                 sandbox_timeout_s=cfg.gates.sandbox_timeout_s,
+                batch_size=cfg.runtime.eval_batch_size,
             )
         entry = {
             "genome_id": rec["genome_id"],

@@ -82,6 +82,28 @@ class G1Result:
         }
 
 
+def format_instruct_prompt(tokenizer: Any, user_prompt: str) -> str:
+    """Apply tokenizer chat template for instruct models; fall back to raw prompt in CI."""
+    if hasattr(tokenizer, "apply_chat_template") and getattr(tokenizer, "chat_template", None):
+        return str(
+            tokenizer.apply_chat_template(
+                [
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are a precise coding assistant. "
+                            "Follow output format instructions strictly with no extra prose."
+                        ),
+                    },
+                    {"role": "user", "content": user_prompt},
+                ],
+                tokenize=False,
+                add_generation_prompt=True,
+            )
+        )
+    return user_prompt
+
+
 def build_fim_prompt(case: dict[str, Any]) -> str:
     return f"<|fim_prefix|>{case['prefix']}<|fim_suffix|>{case['suffix']}<|fim_middle|>"
 
@@ -202,57 +224,87 @@ def evaluate_g1(
     max_new_tokens_fim: int = 96,
     max_new_tokens_json: int = 160,
     sandbox_timeout_s: float = 3.0,
+    batch_size: int = 1,
 ) -> G1Result:
-    """Evaluate all G1 FIM and JSON/Tool-Calling cases using greedy decode."""
+    """Evaluate all G1 FIM and JSON/Tool-Calling cases using greedy decode (optionally batched)."""
     eos_ids = _extra_eos_ids(tokenizer)
     verdicts: list[CaseVerdict] = []
     fim_passed = fim_total = json_passed = json_total = 0
     total_decode_ms = 0.0
     total_tokens = 0
+    bsz = max(1, int(batch_size))
 
-    for case in cases:
-        cat = case["category"]
-        if cat == "fim":
+    fim_cases = [c for c in cases if c["category"] == "fim"]
+    json_cases = [c for c in cases if c["category"] == "json"]
+
+    # Sort by prompt length within each category to minimize left padding.
+    fim_pairs = sorted(
+        [(build_fim_prompt(c), c) for c in fim_cases],
+        key=lambda x: len(x[0]),
+    )
+    for start in range(0, len(fim_pairs), bsz):
+        chunk = fim_pairs[start : start + bsz]
+        prompts = [p for p, _ in chunk]
+        gens = model.generate_greedy_batch(
+            tokenizer,
+            prompts,
+            max_new_tokens=max_new_tokens_fim,
+            stop_strings=FIM_STOP_STRINGS,
+            eos_token_ids=eos_ids,
+        )
+        # Note: decode_ms returned per row in batched mode is batch_decode_ms / len(chunk),
+        # so summing across rows accurately equals total batch wall decode time.
+        for (_p, case), gen in zip(chunk, gens, strict=True):
             fim_total += 1
-            prompt = build_fim_prompt(case)
-            gen = model.generate_greedy(
-                tokenizer,
-                prompt,
-                max_new_tokens=max_new_tokens_fim,
-                stop_strings=FIM_STOP_STRINGS,
-                eos_token_ids=eos_ids,
-            )
             ok, reason = verify_fim_case(case, gen.text, timeout_s=sandbox_timeout_s)
             if ok:
                 fim_passed += 1
-        elif cat == "json":
-            json_total += 1
-            gen = model.generate_greedy(
-                tokenizer,
-                case["prompt"],
-                max_new_tokens=max_new_tokens_json,
-                stop_strings=JSON_STOP_STRINGS,
-                eos_token_ids=eos_ids,
+            total_decode_ms += gen.decode_ms
+            total_tokens += gen.num_generated_tokens
+            verdicts.append(
+                CaseVerdict(
+                    case_id=case["id"],
+                    category="fim",
+                    passed=ok,
+                    reason=reason,
+                    output=gen.text,
+                    tok_per_sec=gen.tok_per_sec,
+                    num_tokens=gen.num_generated_tokens,
+                )
             )
+
+    json_pairs = sorted(
+        [(format_instruct_prompt(tokenizer, c["prompt"]), c) for c in json_cases],
+        key=lambda x: len(x[0]),
+    )
+    for start in range(0, len(json_pairs), bsz):
+        chunk = json_pairs[start : start + bsz]
+        prompts = [p for p, _ in chunk]
+        gens = model.generate_greedy_batch(
+            tokenizer,
+            prompts,
+            max_new_tokens=max_new_tokens_json,
+            stop_strings=JSON_STOP_STRINGS,
+            eos_token_ids=eos_ids,
+        )
+        for (_p, case), gen in zip(chunk, gens, strict=True):
+            json_total += 1
             ok, reason = verify_json_case(case, gen.text)
             if ok:
                 json_passed += 1
-        else:
-            continue
-
-        total_decode_ms += gen.decode_ms
-        total_tokens += gen.num_generated_tokens
-        verdicts.append(
-            CaseVerdict(
-                case_id=case["id"],
-                category=cat,
-                passed=ok,
-                reason=reason,
-                output=gen.text,
-                tok_per_sec=gen.tok_per_sec,
-                num_tokens=gen.num_generated_tokens,
+            total_decode_ms += gen.decode_ms
+            total_tokens += gen.num_generated_tokens
+            verdicts.append(
+                CaseVerdict(
+                    case_id=case["id"],
+                    category="json",
+                    passed=ok,
+                    reason=reason,
+                    output=gen.text,
+                    tok_per_sec=gen.tok_per_sec,
+                    num_tokens=gen.num_generated_tokens,
+                )
             )
-        )
 
     return G1Result(
         fim_passed=fim_passed,

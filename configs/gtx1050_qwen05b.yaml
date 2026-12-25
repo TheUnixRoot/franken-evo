@@ -13,12 +13,13 @@ runtime:
   mode: auto
   vram_budget_mib: 1600
   vram_gc_threshold_mib: 1350
-  layer_cache_budget_mib: 650
+  layer_cache_budget_mib: 760
   allow_cpu_fallback: true
   max_seq_len: 1024
   dtype_storage: float16
   dtype_compute: float32
   pin_offloaded_layers: true
+  eval_batch_size: 8
 
 genome:
   protected_head_layers: 2
@@ -33,9 +34,9 @@ gates:
   ppl_max_ratio: 1.45
   ngram_size: 4
   max_repeated_ngram_ratio: 0.35
-  max_new_tokens_g0: 48
-  max_new_tokens_g1_fim: 96
-  max_new_tokens_g1_json: 160
+  max_new_tokens_g0: 32
+  max_new_tokens_g1_fim: 64
+  max_new_tokens_g1_json: 96
   max_new_tokens_g2: 128
   sandbox_timeout_s: 3.0
   g0_only_chars: 1200

@@ -296,16 +296,14 @@ def _copy_state_dict_to_module_fp32(
     layer_sd: dict[str, torch.Tensor],
     device: torch.device,
 ) -> None:
-    """Copy a stored (FP16 or FP32) layer state dict into an FP32 decoder layer in-place."""
+    """Copy a stored (FP16 or FP32) layer state dict into an FP32 decoder layer in-place.
+
+    `param.data.copy_(src)` performs device transfer and FP16->FP32 cast directly into the
+    destination buffer without allocating an extra intermediate FP32 copy.
+    """
     with torch.no_grad():
         for name, param in module.named_parameters():
-            src = layer_sd[name]
-            if src.device == device and src.dtype == torch.float32:
-                param.data.copy_(src)
-            elif src.device == device:
-                param.data.copy_(src.to(dtype=torch.float32))
-            else:
-                param.data.copy_(src.to(device=device, dtype=torch.float32, non_blocking=False))
+            param.data.copy_(layer_sd[name])
 
 
 @dataclass
@@ -373,6 +371,16 @@ class VirtualFrankenModel:
             torch.float16 if self.mode == "gtx1050_hybrid_fp32" else torch.float32
         )
         self._has_pos_emb_arg = _decoder_layer_call_supports_position_embeddings()
+        layer_params = inspect.signature(Qwen2DecoderLayer.forward).parameters
+        self._layer_cache_kw = (
+            "past_key_values" if "past_key_values" in layer_params else "past_key_value"
+        )
+        from transformers.models.qwen2.modeling_qwen2 import Qwen2Attention
+
+        attn_params = inspect.signature(Qwen2Attention.forward).parameters
+        self._attn_cache_kw = (
+            "past_key_values" if "past_key_values" in attn_params else "past_key_value"
+        )
 
         base_cfg = parents[genome.embed_src].config
         self.config = Qwen2Config.from_dict(base_cfg.to_dict())
@@ -402,7 +410,8 @@ class VirtualFrankenModel:
         self._layer_locations: list[str] = []  # "cuda_fp16", "cpu_pinned_fp16", "cpu_fp32", "cuda_fp32"
         self._scratch_layer: Qwen2DecoderLayer | None = None
         self._resident_layers: list[Qwen2DecoderLayer] = []
-        self._lm_head_chunk_size = 32768
+        self._lm_head_chunk_size = 16384
+        self._lm_head_chunk_buf: torch.Tensor | None = None
         self._closed = False
 
         self._materialize()
@@ -461,15 +470,22 @@ class VirtualFrankenModel:
 
         # 2) Decide lm_head placement (FP16 on GPU with chunked FP32 matmul when it fits comfortably).
         lm_head_fp16_mib = (self._lm_head_cpu.numel() * 2) / MIB
+        chunk_rows = min(self._lm_head_chunk_size, self._lm_head_cpu.shape[0])
+        chunk_buf_mib = (chunk_rows * self._lm_head_cpu.shape[1] * 4) / MIB
         if lm_head_fp16_mib <= 0.30 * self.vram_budget_mib:
             self._lm_head_gpu_fp16 = self._lm_head_cpu.to(
                 device=self.device, dtype=torch.float16
             ).contiguous()
             self._lm_head_on_gpu_mode = "gpu_fp16_chunked"
-            lm_head_reserve_mib = lm_head_fp16_mib + 160.0  # chunk FP32 workspace
+            lm_head_reserve_mib = lm_head_fp16_mib + chunk_buf_mib + 64.0
         else:
             self._lm_head_on_gpu_mode = "cpu_stream"
-            lm_head_reserve_mib = 180.0
+            lm_head_reserve_mib = chunk_buf_mib + 96.0
+        self._lm_head_chunk_buf = torch.empty(
+            (chunk_rows, self._lm_head_cpu.shape[1]),
+            device=self.device,
+            dtype=torch.float32,
+        )
 
         # 3) Compute safe GPU FP16 layer cache budget staying well under vram_budget_mib.
         safe_cache_cap = max(
@@ -529,16 +545,23 @@ class VirtualFrankenModel:
                 w = w.to(torch.float32)
             return F.linear(hidden_states, w)
 
-        # Chunked exact FP32 matmul avoiding a full FP32 lm_head allocation on GTX 1050.
+        # Chunked exact FP32 matmul reusing a single bounded FP32 buffer on GTX 1050.
         src = self._lm_head_gpu_fp16 if self._lm_head_gpu_fp16 is not None else self._lm_head_cpu
         vocab_size = src.shape[0]
         chunks: list[torch.Tensor] = []
         chunk_sz = self._lm_head_chunk_size
+        buf = self._lm_head_chunk_buf
         for start in range(0, vocab_size, chunk_sz):
             end = min(start + chunk_sz, vocab_size)
-            w_chunk = src[start:end].to(device=self.device, dtype=torch.float32)
-            chunks.append(F.linear(hidden_states, w_chunk))
-            del w_chunk
+            n_rows = end - start
+            if buf is not None and n_rows <= buf.shape[0]:
+                w_chunk = buf[:n_rows]
+                w_chunk.copy_(src[start:end])
+                chunks.append(F.linear(hidden_states, w_chunk))
+            else:
+                w_chunk = src[start:end].to(device=self.device, dtype=torch.float32)
+                chunks.append(F.linear(hidden_states, w_chunk))
+                del w_chunk
         logits = torch.cat(chunks, dim=-1)
         return logits
 
@@ -569,13 +592,11 @@ class VirtualFrankenModel:
             if step.alpha_attn != 0.0:
                 residual = h
                 h_norm = layer.input_layernorm(h)
-                attn_sig = inspect.signature(layer.self_attn.forward).parameters
-                cache_kw = "past_key_values" if "past_key_values" in attn_sig else "past_key_value"
                 attn_kwargs: dict[str, Any] = {
                     "hidden_states": h_norm,
                     "attention_mask": attention_mask,
                     "position_ids": position_ids,
-                    cache_kw: past_key_value,
+                    self._attn_cache_kw: past_key_value,
                     "output_attentions": False,
                     "use_cache": past_key_value is not None,
                     "cache_position": cache_position,
@@ -591,12 +612,10 @@ class VirtualFrankenModel:
                 h = residual + layer.mlp(h_norm)
             return h
 
-        layer_sig = inspect.signature(layer.forward).parameters
-        layer_cache_kw = "past_key_values" if "past_key_values" in layer_sig else "past_key_value"
         layer_kwargs: dict[str, Any] = {
             "attention_mask": attention_mask,
             "position_ids": position_ids,
-            layer_cache_kw: past_key_value,
+            self._layer_cache_kw: past_key_value,
             "output_attentions": False,
             "use_cache": past_key_value is not None,
             "cache_position": cache_position,
@@ -606,6 +625,31 @@ class VirtualFrankenModel:
         outputs = layer(hidden_states, **layer_kwargs)
         return outputs[0] if isinstance(outputs, tuple) else outputs
 
+    def _build_batched_causal_mask(
+        self,
+        padding_mask: torch.Tensor,
+        seq_len: int,
+        past_seen: int,
+    ) -> torch.Tensor:
+        """Build 4D additive causal + left-padding mask (B, 1, S, past_seen + S) in FP32."""
+        total_len = past_seen + seq_len
+        batch_size = padding_mask.shape[0]
+        min_val = torch.finfo(torch.float32).min
+        # Base causal mask (1, 1, S, total_len)
+        if seq_len == 1:
+            causal = torch.zeros((1, 1, 1, total_len), device=self.device, dtype=torch.float32)
+        else:
+            c2d = torch.full((seq_len, total_len), min_val, device=self.device, dtype=torch.float32)
+            cond = torch.arange(total_len, device=self.device)[None, :] <= (
+                torch.arange(seq_len, device=self.device)[:, None] + past_seen
+            )
+            c2d.masked_fill_(cond, 0.0)
+            causal = c2d.unsqueeze(0).unsqueeze(0)
+        # Mask out padded key positions (padding_mask: 1=valid, 0=pad)
+        pad_4d = padding_mask.to(device=self.device, dtype=torch.float32).view(batch_size, 1, 1, total_len)
+        pad_bias = (1.0 - pad_4d) * min_val
+        return causal + pad_bias
+
     @torch.no_grad()
     def forward_logits(
         self,
@@ -613,6 +657,8 @@ class VirtualFrankenModel:
         past_key_values: DynamicCache | None = None,
         use_cache: bool = False,
         logits_to_keep: int | None = None,
+        attention_mask: torch.Tensor | None = None,
+        position_ids: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, DynamicCache | None]:
         """Run exact FP32 forward pass and return (logits, past_key_values)."""
         if self._closed:
@@ -624,16 +670,25 @@ class VirtualFrankenModel:
 
         past_seen = past_key_values.get_seq_length() if past_key_values is not None else 0
         # If an earlier layer was skipped due to alpha_attn=0.0, get_seq_length() on cache
-        # might report 0; use max tracked length across layers or an explicit counter.
+        # might report 0; use explicit tracked counter.
         if past_key_values is not None and hasattr(past_key_values, "_franken_seen"):
             past_seen = int(past_key_values._franken_seen)
 
         cache_position = torch.arange(
             past_seen, past_seen + seq_len, device=self.device, dtype=torch.long
         )
-        position_ids = cache_position.unsqueeze(0).expand(batch_size, -1)
+        if position_ids is None:
+            position_ids = cache_position.unsqueeze(0).expand(batch_size, -1)
+        else:
+            position_ids = position_ids.to(device=self.device, dtype=torch.long)
+
         hidden_states = self._embed(input_ids)
-        attention_mask = _build_causal_mask(seq_len, past_seen, self.device, torch.float32)
+        if attention_mask is not None:
+            causal_mask: torch.Tensor | None = self._build_batched_causal_mask(
+                attention_mask, seq_len, past_seen
+            )
+        else:
+            causal_mask = _build_causal_mask(seq_len, past_seen, self.device, torch.float32)
         position_embeddings = self.rotary_emb(hidden_states, position_ids)
 
         for idx, step in enumerate(self.genome.steps):
@@ -641,7 +696,7 @@ class VirtualFrankenModel:
                 layer_idx=idx,
                 step=step,
                 hidden_states=hidden_states,
-                attention_mask=attention_mask,
+                attention_mask=causal_mask,
                 position_ids=position_ids,
                 past_key_value=past_key_values if use_cache else None,
                 cache_position=cache_position,
@@ -775,6 +830,154 @@ class VirtualFrankenModel:
             peak_vram_mib=mem["peak_reserved_mib"],
         )
 
+    @torch.no_grad()
+    def generate_greedy_batch(
+        self,
+        tokenizer: Any,
+        prompts: list[str],
+        max_new_tokens: int = 96,
+        stop_strings: list[str] | None = None,
+        eos_token_ids: list[int] | None = None,
+        reset_peak_mem: bool = False,
+    ) -> list[GenerationResult]:
+        """Exact left-padded batched greedy decode amortizing weight casts across prompts."""
+        if not prompts:
+            return []
+        if len(prompts) == 1:
+            return [
+                self.generate_greedy(
+                    tokenizer,
+                    prompts[0],
+                    max_new_tokens=max_new_tokens,
+                    stop_strings=stop_strings,
+                    eos_token_ids=eos_token_ids,
+                    reset_peak_mem=reset_peak_mem,
+                )
+            ]
+
+        if reset_peak_mem:
+            reset_cuda_peak_stats()
+
+        pad_id = getattr(tokenizer, "pad_token_id", None)
+        if pad_id is None:
+            pad_id = getattr(tokenizer, "eos_token_id", 0) or 0
+        fallback_bos = getattr(tokenizer, "bos_token_id", None) or getattr(tokenizer, "eos_token_id", 1) or 1
+
+        encoded = [tokenizer.encode(p, add_special_tokens=False) or [int(fallback_bos)] for p in prompts]
+        bsz = len(encoded)
+        max_p = max(len(seq) for seq in encoded)
+
+        input_ids = torch.full((bsz, max_p), int(pad_id), dtype=torch.long)
+        attn_mask = torch.zeros((bsz, max_p), dtype=torch.long)
+        for i, seq in enumerate(encoded):
+            start = max_p - len(seq)
+            input_ids[i, start:] = torch.tensor(seq, dtype=torch.long)
+            attn_mask[i, start:] = 1
+
+        # Exact position_ids for left-padded sequences (real tokens start at 0).
+        pos_ids = (attn_mask.cumsum(dim=1) - 1).clamp_min(0)
+
+        stop_ids = set(eos_token_ids or [])
+        eos_id = getattr(tokenizer, "eos_token_id", None)
+        if eos_id is not None:
+            stop_ids.add(int(eos_id))
+
+        t0 = time.perf_counter()
+        logits, cache = self.forward_logits(
+            input_ids,
+            use_cache=True,
+            logits_to_keep=1,
+            attention_mask=attn_mask,
+            position_ids=pos_ids,
+        )
+        if self.device.type == "cuda":
+            torch.cuda.synchronize()
+        prefill_ms = (time.perf_counter() - t0) * 1000.0
+        if not torch.isfinite(logits).all():
+            raise FloatingPointError("NaN or Inf encountered in logits during batched prefill")
+
+        next_tokens = torch.argmax(logits[:, -1, :], dim=-1).tolist()
+        cur_pos = pos_ids[:, -1]  # last real prompt position per row
+        finished = [False] * bsz
+        gen_lists: list[list[int]] = [[] for _ in range(bsz)]
+
+        t1 = time.perf_counter()
+        for _ in range(max_new_tokens):
+            all_done = True
+            step_ids: list[int] = []
+            for i in range(bsz):
+                if finished[i]:
+                    step_ids.append(int(pad_id))
+                    continue
+                tok_i = int(next_tokens[i])
+                if tok_i in stop_ids:
+                    finished[i] = True
+                    step_ids.append(int(pad_id))
+                    continue
+                gen_lists[i].append(tok_i)
+                if stop_strings:
+                    cur_txt = tokenizer.decode(gen_lists[i], skip_special_tokens=False)
+                    if any(s in cur_txt for s in stop_strings):
+                        finished[i] = True
+                        step_ids.append(int(pad_id))
+                        continue
+                if len(gen_lists[i]) >= max_new_tokens:
+                    finished[i] = True
+                    step_ids.append(int(pad_id))
+                    continue
+                all_done = False
+                step_ids.append(tok_i)
+
+            if all_done:
+                break
+
+            step_in = torch.tensor(step_ids, dtype=torch.long).unsqueeze(1)
+            new_col = torch.ones((bsz, 1), dtype=torch.long)
+            attn_mask = torch.cat([attn_mask, new_col], dim=1)
+            cur_pos = cur_pos + 1
+            logits, cache = self.forward_logits(
+                step_in,
+                past_key_values=cache,
+                use_cache=True,
+                logits_to_keep=1,
+                attention_mask=attn_mask,
+                position_ids=cur_pos.unsqueeze(1),
+            )
+            if not torch.isfinite(logits).all():
+                raise FloatingPointError("NaN or Inf encountered in logits during batched decode")
+            next_tokens = torch.argmax(logits[:, -1, :], dim=-1).tolist()
+
+        if self.device.type == "cuda":
+            torch.cuda.synchronize()
+        decode_ms = (time.perf_counter() - t1) * 1000.0
+        mem = get_cuda_memory_stats_mib()
+
+        total_gen_tokens = sum(len(x) for x in gen_lists)
+        batch_tps = (total_gen_tokens / (decode_ms / 1000.0)) if decode_ms > 0 and total_gen_tokens > 0 else 0.0
+        per_row_prefill = round(prefill_ms / bsz, 2)
+        per_row_decode = round(decode_ms / bsz, 2)
+
+        results: list[GenerationResult] = []
+        for toks in gen_lists:
+            text = tokenizer.decode(toks, skip_special_tokens=True)
+            if stop_strings:
+                for s in stop_strings:
+                    pos = text.find(s)
+                    if pos != -1:
+                        text = text[:pos]
+            results.append(
+                GenerationResult(
+                    text=text,
+                    token_ids=toks,
+                    num_generated_tokens=len(toks),
+                    prefill_ms=per_row_prefill,
+                    decode_ms=per_row_decode,
+                    tok_per_sec=round(batch_tps, 2),
+                    peak_vram_mib=mem["peak_reserved_mib"],
+                )
+            )
+        return results
+
     def close(self, force_gc: bool = False) -> None:
         """Explicitly release all GPU tensors, scratch buffers, and cached layers."""
         if self._closed:
@@ -786,6 +989,7 @@ class VirtualFrankenModel:
         self._embed_gpu = None
         self._lm_head_gpu_fp16 = None
         self._lm_head_gpu_fp32 = None
+        self._lm_head_chunk_buf = None
         if hasattr(self, "norm"):
             del self.norm
         if hasattr(self, "rotary_emb"):

@@ -35,6 +35,11 @@
   - `node --check src/franken_evo/web/static/app.js`: RC=0 (cero errores de sintaxis JS)
   - Servidor real `franken-evo serve` en `http://127.0.0.1:8765` contra `runs/ci_tiny_preview`: 10/10 rutas HTTP 200 (`/`, CSS, JS, `/api/status`, `/api/archive`, `/api/pareto`, `/api/elites`, `/api/genome/{id}`, `/api/playground`, `/api/export`)
   - **Bloqueo honesto en automatización Chrome:** El subagente `browser` reportó `ENOENT` en `DevToolsActivePort` (depuración remota no habilitada en `chrome://inspect/#remote-debugging`). La inspección interactiva en Chrome queda pendiente de habilitar ese flag en el equipo del usuario; no se inventa ninguna verificación visual no ejecutada.
-- **H6 · Campaña Evolutiva Real GTX 1050 + Auditoría Holdout G3:** EN CURSO
-- **H7 · Revisión Adversarial y Tests de Regresión:** PENDIENTE
+- **H6 · Campaña Evolutiva Real GTX 1050 + Auditoría Holdout G3:** COMPLETADO
+  - Campaña real (`configs/gtx1050_qwen05b.yaml`, `eval_batch_size=8`, `FP32` compute): `15/15` evaluaciones válidas en `2768.88 s` (`2` baselines + `13` mutantes, `0` OOM, `0` crashes, pico VRAM máximo `1372.0 MiB` ≤ `1600 MiB`).
+  - Baselines (evo 84 / G3 44): `base_instruct` `15.5%` / `18.2%`, `base_coder` `23.8%` / `20.4%`.
+  - Campeón exportado `5bbf3eb3299716b0` (`prune_sublayer` sobre `insert_loop`, `L=25`): evo `23/84 (27.4%)` → G3 ciego `10/44 (22.7%)`, `21.43 tok/s` en G3 (`89.1 s`), `1370.0 MiB` pico VRAM.
+  - Exportación real `exports/champion_qwen05b_hf/`: `max_abs_diff = 0.0` (`< 1e-4`), `tokens_match = true`, `trust_remote_code = false`.
+  - Nota honesta: automatización Chrome sigue limitada por ausencia de `DevToolsActivePort` en este host; todos los endpoints FastAPI sobre `runs/gtx1050_qwen05b` verificados con HTTP 200. Ver `REPORT.md` completo.
+- **H7 · Revisión Adversarial y Tests de Regresión:** EN CURSO
 - **H8 · Documentación Final, CI y `DONE.flag`:** PENDIENTE

@@ -28,6 +28,7 @@ def evaluate_g3_holdout(
     max_new_tokens_formal: int = 128,
     sandbox_timeout_s: float = 3.0,
     suite_path: Path | None = None,
+    batch_size: int = 1,
 ) -> dict[str, Any]:
     """Run blind holdout evaluation across FIM, JSON/Tools, and Formal categories."""
     t0 = time.perf_counter()
@@ -44,6 +45,7 @@ def evaluate_g3_holdout(
         max_new_tokens_fim=max_new_tokens_fim,
         max_new_tokens_json=max_new_tokens_json,
         sandbox_timeout_s=sandbox_timeout_s,
+        batch_size=batch_size,
     )
     g2_res = evaluate_g2(
         model,
@@ -52,6 +54,7 @@ def evaluate_g3_holdout(
         seed=seed,
         max_new_tokens=max_new_tokens_formal,
         sandbox_timeout_s=sandbox_timeout_s,
+        batch_size=batch_size,
     )
 
     total_passed = g1_res.fim_passed + g1_res.json_passed + g2_res.passed

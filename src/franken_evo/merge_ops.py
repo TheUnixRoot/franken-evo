@@ -48,7 +48,7 @@ def slerp_merge(
     if float(norm_a.item()) < eps or float(norm_b.item()) < eps:
         return torch.lerp(af, bf, t_f)
 
-    # Compute cosine similarity in float64 to avoid precision loss on large layers.
+    # Compute cosine similarity in FP32 and clamp strictly to [-1, 1] before acos.
     dot = torch.sum((af.reshape(-1) / norm_a) * (bf.reshape(-1) / norm_b)).clamp(-1.0, 1.0)
     dot_val = float(dot.item())
     if not math.isfinite(dot_val) or abs(dot_val) >= dot_threshold:

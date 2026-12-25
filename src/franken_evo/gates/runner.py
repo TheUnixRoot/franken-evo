@@ -110,6 +110,7 @@ def evaluate_genome_cascaded(
             max_new_tokens_fim=cfg.gates.max_new_tokens_g1_fim,
             max_new_tokens_json=cfg.gates.max_new_tokens_g1_json,
             sandbox_timeout_s=cfg.gates.sandbox_timeout_s,
+            batch_size=cfg.runtime.eval_batch_size,
         )
 
         # G2: Formal domains (Python, SQLite, Regex, Parametric)
@@ -120,6 +121,7 @@ def evaluate_genome_cascaded(
             seed=cfg.seed,
             max_new_tokens=cfg.gates.max_new_tokens_g2,
             sandbox_timeout_s=cfg.gates.sandbox_timeout_s,
+            batch_size=cfg.runtime.eval_batch_size,
         )
 
         total_passed = g1.fim_passed + g1.json_passed + g2.passed

@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from franken_evo.gates.g1_fim_json import CaseVerdict, _extra_eos_ids
+from franken_evo.gates.g1_fim_json import CaseVerdict, _extra_eos_ids, format_instruct_prompt
 from franken_evo.gates.sandbox import (
     run_python_sandbox,
     run_regex_sandbox,
@@ -157,8 +157,9 @@ def evaluate_g2(
     seed: int = 42,
     max_new_tokens: int = 128,
     sandbox_timeout_s: float = 3.0,
+    batch_size: int = 1,
 ) -> G2Result:
-    """Evaluate all G2 formal cases using greedy decode."""
+    """Evaluate all G2 formal cases using greedy decode (optionally batched)."""
     eos_ids = _extra_eos_ids(tokenizer)
     verdicts: list[CaseVerdict] = []
     by_cat: dict[str, dict[str, int]] = {}
@@ -166,7 +167,11 @@ def evaluate_g2(
     total = 0
     total_decode_ms = 0.0
     total_tokens = 0
+    bsz = max(1, int(batch_size))
 
+    # Split parametric (16 tokens) from longer formal tasks so batching stays tight.
+    short_cases: list[tuple[str, dict[str, Any]]] = []
+    long_cases: list[tuple[str, dict[str, Any]]] = []
     for raw_case in cases:
         cat = raw_case["category"]
         if not cat.startswith("formal_"):
@@ -176,36 +181,45 @@ def evaluate_g2(
             if cat == "formal_parametric"
             else raw_case
         )
-        total += 1
-        by_cat.setdefault(cat, {"passed": 0, "total": 0})
-        by_cat[cat]["total"] += 1
+        prompt = format_instruct_prompt(tokenizer, case["prompt"])
+        if cat == "formal_parametric":
+            short_cases.append((prompt, case))
+        else:
+            long_cases.append((prompt, case))
 
-        tok_limit = 16 if cat == "formal_parametric" else max_new_tokens
-        gen = model.generate_greedy(
-            tokenizer,
-            case["prompt"],
-            max_new_tokens=tok_limit,
-            stop_strings=FORMAL_STOP_STRINGS,
-            eos_token_ids=eos_ids,
-        )
-        ok, reason = verify_formal_case(case, gen.text, timeout_s=sandbox_timeout_s)
-        if ok:
-            passed += 1
-            by_cat[cat]["passed"] += 1
-
-        total_decode_ms += gen.decode_ms
-        total_tokens += gen.num_generated_tokens
-        verdicts.append(
-            CaseVerdict(
-                case_id=case["id"],
-                category=cat,
-                passed=ok,
-                reason=reason,
-                output=gen.text,
-                tok_per_sec=gen.tok_per_sec,
-                num_tokens=gen.num_generated_tokens,
+    for group, tok_limit in ((long_cases, max_new_tokens), (short_cases, 16)):
+        group.sort(key=lambda x: len(x[0]))
+        for start in range(0, len(group), bsz):
+            chunk = group[start : start + bsz]
+            gens = model.generate_greedy_batch(
+                tokenizer,
+                [p for p, _ in chunk],
+                max_new_tokens=tok_limit,
+                stop_strings=FORMAL_STOP_STRINGS,
+                eos_token_ids=eos_ids,
             )
-        )
+            for (_p, case), gen in zip(chunk, gens, strict=True):
+                cat = case["category"]
+                total += 1
+                by_cat.setdefault(cat, {"passed": 0, "total": 0})
+                by_cat[cat]["total"] += 1
+                ok, reason = verify_formal_case(case, gen.text, timeout_s=sandbox_timeout_s)
+                if ok:
+                    passed += 1
+                    by_cat[cat]["passed"] += 1
+                total_decode_ms += gen.decode_ms
+                total_tokens += gen.num_generated_tokens
+                verdicts.append(
+                    CaseVerdict(
+                        case_id=case["id"],
+                        category=cat,
+                        passed=ok,
+                        reason=reason,
+                        output=gen.text,
+                        tok_per_sec=gen.tok_per_sec,
+                        num_tokens=gen.num_generated_tokens,
+                    )
+                )
 
     return G2Result(
         passed=passed,

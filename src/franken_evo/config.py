@@ -50,6 +50,7 @@ class RuntimeConfig(BaseModel):
     dtype_storage: Literal["float16", "float32"] = "float16"
     dtype_compute: Literal["float32"] = "float32"
     pin_offloaded_layers: bool = True
+    eval_batch_size: int = Field(default=1, ge=1, le=32)
 
     @model_validator(mode="after")
     def _check_gc_threshold(self) -> RuntimeConfig:
