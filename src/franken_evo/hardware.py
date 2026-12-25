@@ -192,7 +192,7 @@ def get_cuda_memory_stats_mib(device_index: int = 0) -> dict[str, float]:
     """Return current CUDA allocated, reserved, peak allocated, and peak reserved MiB."""
     import torch
 
-    if not torch.cuda.is_available():
+    if not torch.cuda.is_available() or not torch.cuda.is_initialized():
         return {
             "allocated_mib": 0.0,
             "reserved_mib": 0.0,

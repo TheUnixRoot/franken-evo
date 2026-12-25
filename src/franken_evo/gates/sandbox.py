@@ -19,13 +19,19 @@ MAX_OUTPUT_BYTES = 8192
 
 FORBIDDEN_PYTHON_IMPORTS = frozenset(
     {
+        "builtins",
+        "codecs",
         "ctypes",
         "fcntl",
+        "gc",
         "http",
         "importlib",
+        "inspect",
+        "marshal",
         "multiprocessing",
         "os",
         "pathlib",
+        "pickle",
         "pty",
         "resource",
         "shutil",
@@ -214,6 +220,10 @@ def run_sqlite_sandbox(
         return SandboxResult(
             False, False, -1, "", "Only SELECT/WITH queries allowed", 0.0, "Non-SELECT SQL"
         )
+    if "LOAD_EXTENSION" in upper:
+        return SandboxResult(
+            False, False, -1, "", "load_extension is forbidden", 0.0, "Forbidden SQL function"
+        )
     # Disallow multiple statements beyond optional trailing semicolon.
     stripped_semi = cleaned.rstrip(";").strip()
     if ";" in stripped_semi:
@@ -250,7 +260,10 @@ def run_sqlite_sandbox(
             stdout, stderr = proc.communicate(input=payload, timeout=effective_timeout)
         except subprocess.TimeoutExpired:
             proc.kill()
-            proc.communicate()
+            try:
+                proc.communicate(timeout=1.0)
+            except Exception:
+                pass
             return SandboxResult(
                 False,
                 True,
@@ -326,7 +339,10 @@ def run_regex_sandbox(
             stdout, stderr = proc.communicate(input=payload, timeout=effective_timeout)
         except subprocess.TimeoutExpired:
             proc.kill()
-            proc.communicate()
+            try:
+                proc.communicate(timeout=1.0)
+            except Exception:
+                pass
             return SandboxResult(
                 False, True, -9, "", "Regex timeout", round((time.perf_counter() - t0) * 1000.0, 2), "Timeout"
             )

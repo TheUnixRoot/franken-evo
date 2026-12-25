@@ -41,5 +41,6 @@
   - Campeón exportado `5bbf3eb3299716b0` (`prune_sublayer` sobre `insert_loop`, `L=25`): evo `23/84 (27.4%)` → G3 ciego `10/44 (22.7%)`, `21.43 tok/s` en G3 (`89.1 s`), `1370.0 MiB` pico VRAM.
   - Exportación real `exports/champion_qwen05b_hf/`: `max_abs_diff = 0.0` (`< 1e-4`), `tokens_match = true`, `trust_remote_code = false`.
   - Nota honesta: automatización Chrome sigue limitada por ausencia de `DevToolsActivePort` en este host; todos los endpoints FastAPI sobre `runs/gtx1050_qwen05b` verificados con HTTP 200. Ver `REPORT.md` completo.
-- **H7 · Revisión Adversarial y Tests de Regresión:** EN CURSO
-- **H8 · Documentación Final, CI y `DONE.flag`:** PENDIENTE
+- **H7 · Revisión Adversarial y Tests de Regresión:** COMPLETADO
+  - `tests/test_h7_adversarial.py`: 6/6 PASS (extremos SLERP/TIES opuestos/colineales/zero-norm/FP16, genomas vacíos/NaN/OOB, endurecimiento de `sandbox.py` contra `builtins`/`pickle`/`load_extension`/stdout spam/ReDoS sin huérfanos `franken_sb_*`, XSS/traversal/OOM en consola web, paridad exacta `generate_greedy_batch` vs `generate_greedy`, **0.00 MiB de fuga VRAM tras 12 evals consecutivas en GTX 1050** sobre baseline cuBLAS `8.12 MiB`, y genoma extremo **36 capas** con offload *pinned* CPU `<= 1600 MiB`).
+- **H8 · Documentación Final, CI y `DONE.flag`:** EN CURSO
