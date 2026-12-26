@@ -8,7 +8,7 @@ from typing import Any
 
 import torch
 
-from franken_evo.virtual_model import VirtualFrankenModel
+from franken_evo.virtual_model import VirtualFrankenModel, resolve_stop_token_ids
 
 
 @dataclass
@@ -129,7 +129,8 @@ def evaluate_g0(
             tokenizer,
             gen_prompt,
             max_new_tokens=max_new_tokens,
-            stop_strings=["<|endoftext|>", "<|im_end|>"],
+            stop_strings=["<|endoftext|>", "<|im_end|>", "<|file_sep|>", "<|fim_pad|>"],
+            stop_token_ids=resolve_stop_token_ids(tokenizer),
         )
     except FloatingPointError:
         return G0Result(

@@ -15,7 +15,7 @@ from franken_evo.gates.sandbox import (
 )
 from franken_evo.virtual_model import VirtualFrankenModel
 
-FORMAL_STOP_STRINGS = ["<|endoftext|>", "<|im_end|>"]
+FORMAL_STOP_STRINGS = ["<|endoftext|>", "<|im_end|>", "<|file_sep|>", "<|fim_pad|>"]
 
 
 @dataclass
@@ -196,7 +196,7 @@ def evaluate_g2(
                 [p for p, _ in chunk],
                 max_new_tokens=tok_limit,
                 stop_strings=FORMAL_STOP_STRINGS,
-                eos_token_ids=eos_ids,
+                stop_token_ids=eos_ids,
             )
             for (_p, case), gen in zip(chunk, gens, strict=True):
                 cat = case["category"]

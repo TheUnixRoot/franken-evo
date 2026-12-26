@@ -10,7 +10,7 @@ from typing import Any
 import jsonschema
 
 from franken_evo.gates.sandbox import run_python_sandbox, run_sqlite_sandbox
-from franken_evo.virtual_model import VirtualFrankenModel
+from franken_evo.virtual_model import VirtualFrankenModel, resolve_stop_token_ids
 
 FIM_STOP_STRINGS = [
     "<|endoftext|>",
@@ -18,10 +18,21 @@ FIM_STOP_STRINGS = [
     "<|fim_prefix|>",
     "<|fim_suffix|>",
     "<|fim_middle|>",
+    "<|fim_pad|>",
     "<|im_end|>",
 ]
 
-JSON_STOP_STRINGS = ["<|endoftext|>", "<|im_end|>"]
+JSON_STOP_STRINGS = ["<|endoftext|>", "<|im_end|>", "<|file_sep|>", "<|fim_pad|>"]
+
+DEFAULT_FORMAL_SYSTEM_PROMPT = (
+    "You are a precise coding assistant. "
+    "Follow output format instructions strictly with no extra prose."
+)
+
+STRICT_JSON_SYSTEM_PROMPT = (
+    "You are a raw JSON generator API. Output ONLY valid JSON starting "
+    "immediately with { or [. Do NOT use markdown code fences (```) or any text."
+)
 
 
 @dataclass
@@ -82,19 +93,17 @@ class G1Result:
         }
 
 
-def format_instruct_prompt(tokenizer: Any, user_prompt: str) -> str:
+def format_instruct_prompt(
+    tokenizer: Any,
+    user_prompt: str,
+    system_prompt: str = DEFAULT_FORMAL_SYSTEM_PROMPT,
+) -> str:
     """Apply tokenizer chat template for instruct models; fall back to raw prompt in CI."""
     if hasattr(tokenizer, "apply_chat_template") and getattr(tokenizer, "chat_template", None):
         return str(
             tokenizer.apply_chat_template(
                 [
-                    {
-                        "role": "system",
-                        "content": (
-                            "You are a precise coding assistant. "
-                            "Follow output format instructions strictly with no extra prose."
-                        ),
-                    },
+                    {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
                 ],
                 tokenize=False,
@@ -106,6 +115,68 @@ def format_instruct_prompt(tokenizer: Any, user_prompt: str) -> str:
 
 def build_fim_prompt(case: dict[str, Any]) -> str:
     return f"<|fim_prefix|>{case['prefix']}<|fim_suffix|>{case['suffix']}<|fim_middle|>"
+
+
+def trim_fim_completion(
+    completion: str,
+    prefix: str = "",
+    suffix: str = "",
+    language: str = "",
+) -> str:
+    """Deterministically trim FIM control tokens, duplicated prefix indent, and literal suffix overlap."""
+    cleaned = completion
+    for stop in FIM_STOP_STRINGS:
+        pos = cleaned.find(stop)
+        if pos != -1:
+            cleaned = cleaned[:pos]
+
+    if not cleaned:
+        return ""
+
+    # 1) Strip single duplicated trailing horizontal indent from prefix (e.g. "\n    " + "    return").
+    if prefix:
+        last_nl = prefix.rfind("\n")
+        trailing = prefix[last_nl + 1 :] if last_nl != -1 else ""
+        if trailing and set(trailing) <= {" ", "\t"} and cleaned.startswith(trailing):
+            rest = cleaned[len(trailing) :]
+            if rest and rest[0] not in (" ", "\t", "\r", "\n"):
+                cleaned = rest
+
+    # 2) Trim literal reproduction of the start of `suffix` (classic FIM duplication bug).
+    if suffix:
+        # 2a) Inline suffix anchor on the first line (e.g. " AS total_sal FROM...", " ORDER BY...", " build/output").
+        suf_lines = suffix.splitlines()
+        if suf_lines:
+            first_raw = suf_lines[0]
+            first_anchor = first_raw.strip()
+            if len(first_anchor) >= 3:
+                # Prefer matching with leading whitespace if present, else stripped anchor.
+                match_idx = cleaned.find(first_raw.rstrip()) if first_raw.rstrip().strip() else -1
+                if match_idx == -1:
+                    match_idx = cleaned.find(first_anchor)
+                if match_idx != -1:
+                    cleaned = cleaned[:match_idx]
+
+        # 2b) Multiline suffix start: cut before any generated line repeating the first non-empty suffix line.
+        first_nonempty = next((ln for ln in suf_lines if ln.strip()), None)
+        if first_nonempty is not None:
+            target = first_nonempty.strip()
+            lines = cleaned.splitlines(keepends=True)
+            acc: list[str] = []
+            for idx, ln in enumerate(lines):
+                if idx > 0 and ln.strip() == target:
+                    break
+                if idx == 0 and target == ln.strip() and len(target) >= 3:
+                    break
+                acc.append(ln)
+            cleaned = "".join(acc)
+
+    # 3) For SQL clause FIM where suffix ends the statement with ';', stop cleanly at the first ';'.
+    if language == "sql" and ";" in suffix and ";" in cleaned:
+        cleaned = cleaned[: cleaned.find(";")]
+
+    # Strip trailing newlines only; preserve meaningful leading indentation for Python.
+    return cleaned.rstrip("\r\n")
 
 
 def _balanced_delimiters(text: str) -> bool:
@@ -138,16 +209,15 @@ def verify_fim_case(
     completion: str,
     timeout_s: float = 3.0,
 ) -> tuple[bool, str]:
-    """Verify a FIM completion by reconstructing prefix + completion + suffix."""
-    cleaned = completion
-    for stop in FIM_STOP_STRINGS:
-        pos = cleaned.find(stop)
-        if pos != -1:
-            cleaned = cleaned[:pos]
+    """Verify a FIM completion by reconstructing prefix + trimmed_completion + suffix."""
+    cleaned = trim_fim_completion(
+        completion,
+        prefix=case.get("prefix", ""),
+        suffix=case.get("suffix", ""),
+        language=case.get("language", ""),
+    )
     if not cleaned.strip():
         return False, "empty_completion"
-    # Strip trailing newlines only; preserve leading indentation for Python.
-    cleaned = cleaned.rstrip("\r\n")
     reconstructed = f"{case['prefix']}{cleaned}{case['suffix']}"
     verifier = case["verifier"]
 
@@ -206,15 +276,7 @@ def verify_json_case(case: dict[str, Any], output: str) -> tuple[bool, str]:
 
 
 def _extra_eos_ids(tokenizer: Any) -> list[int]:
-    ids: list[int] = []
-    for tok in ("<|endoftext|>", "<|im_end|>", "<|file_sep|>"):
-        try:
-            tid = tokenizer.convert_tokens_to_ids(tok)
-            if isinstance(tid, int) and tid >= 0:
-                ids.append(tid)
-        except Exception:
-            pass
-    return ids
+    return resolve_stop_token_ids(tokenizer)
 
 
 def evaluate_g1(
@@ -250,7 +312,7 @@ def evaluate_g1(
             prompts,
             max_new_tokens=max_new_tokens_fim,
             stop_strings=FIM_STOP_STRINGS,
-            eos_token_ids=eos_ids,
+            stop_token_ids=eos_ids,
         )
         # Note: decode_ms returned per row in batched mode is batch_decode_ms / len(chunk),
         # so summing across rows accurately equals total batch wall decode time.
@@ -274,7 +336,17 @@ def evaluate_g1(
             )
 
     json_pairs = sorted(
-        [(format_instruct_prompt(tokenizer, c["prompt"]), c) for c in json_cases],
+        [
+            (
+                format_instruct_prompt(
+                    tokenizer,
+                    c["prompt"],
+                    system_prompt=STRICT_JSON_SYSTEM_PROMPT,
+                ),
+                c,
+            )
+            for c in json_cases
+        ],
         key=lambda x: len(x[0]),
     )
     for start in range(0, len(json_pairs), bsz):
@@ -285,7 +357,7 @@ def evaluate_g1(
             prompts,
             max_new_tokens=max_new_tokens_json,
             stop_strings=JSON_STOP_STRINGS,
-            eos_token_ids=eos_ids,
+            stop_token_ids=eos_ids,
         )
         for (_p, case), gen in zip(chunk, gens, strict=True):
             json_total += 1

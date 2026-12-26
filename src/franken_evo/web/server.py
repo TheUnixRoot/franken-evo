@@ -20,7 +20,9 @@ from franken_evo.exporter import build_gguf_and_continue_snippets, export_genome
 from franken_evo.gates.g1_fim_json import (
     FIM_STOP_STRINGS,
     JSON_STOP_STRINGS,
+    STRICT_JSON_SYSTEM_PROMPT,
     build_fim_prompt,
+    format_instruct_prompt,
     verify_json_case,
 )
 from franken_evo.genome import Genome
@@ -29,6 +31,7 @@ from franken_evo.virtual_model import (
     ParentModelStore,
     VirtualFrankenModel,
     load_parent_models,
+    resolve_stop_token_ids,
 )
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -350,11 +353,12 @@ def create_app(
             full_prompt = build_fim_prompt({"prefix": req.prefix, "suffix": req.suffix})
             stops = FIM_STOP_STRINGS
         elif req.task_type == "json":
-            full_prompt = req.prompt
+            full_prompt = format_instruct_prompt(tok, req.prompt, system_prompt=STRICT_JSON_SYSTEM_PROMPT)
             stops = JSON_STOP_STRINGS
         else:
             full_prompt = req.prompt
             stops = JSON_STOP_STRINGS
+        stop_ids = resolve_stop_token_ids(tok)
 
         def _run_one(rec: dict[str, Any]) -> dict[str, Any]:
             g = Genome.model_validate(rec["genome"])
@@ -371,6 +375,7 @@ def create_app(
                     full_prompt,
                     max_new_tokens=req.max_new_tokens,
                     stop_strings=stops,
+                    stop_token_ids=stop_ids,
                     reset_peak_mem=True,
                 )
             valid: bool | None = None

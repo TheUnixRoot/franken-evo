@@ -306,6 +306,62 @@ def _copy_state_dict_to_module_fp32(
             param.data.copy_(layer_sd[name])
 
 
+DEFAULT_QWEN_STOP_TOKENS = (
+    "<|endoftext|>",
+    "<|im_end|>",
+    "<|file_sep|>",
+    "<|fim_pad|>",
+)
+
+
+def resolve_stop_token_ids(
+    tokenizer: Any,
+    extra_tokens: tuple[str, ...] | list[str] = DEFAULT_QWEN_STOP_TOKENS,
+) -> list[int]:
+    """Dynamically resolve single-token stop IDs (EOS + Qwen2.5 chat/FIM control tokens)."""
+    ids: set[int] = set()
+    eos_id = getattr(tokenizer, "eos_token_id", None)
+    if isinstance(eos_id, int) and eos_id >= 0:
+        ids.add(int(eos_id))
+    elif isinstance(eos_id, (list, tuple)):
+        for x in eos_id:
+            if isinstance(x, int) and x >= 0:
+                ids.add(int(x))
+
+    for tok in extra_tokens:
+        try:
+            enc = tokenizer.encode(tok, add_special_tokens=False)
+            if isinstance(enc, list) and len(enc) == 1 and isinstance(enc[0], int) and enc[0] >= 0:
+                ids.add(int(enc[0]))
+                continue
+        except Exception:
+            pass
+        try:
+            tid = tokenizer.convert_tokens_to_ids(tok)
+            unk_id = getattr(tokenizer, "unk_token_id", None)
+            if isinstance(tid, int) and tid >= 0 and tid != unk_id:
+                ids.add(int(tid))
+        except Exception:
+            pass
+    return sorted(ids)
+
+
+def _merge_stop_token_ids(
+    tokenizer: Any,
+    stop_token_ids: list[int] | set[int] | None,
+    eos_token_ids: list[int] | set[int] | None,
+) -> set[int]:
+    stop_ids: set[int] = set()
+    if stop_token_ids:
+        stop_ids.update(int(x) for x in stop_token_ids)
+    if eos_token_ids:
+        stop_ids.update(int(x) for x in eos_token_ids)
+    eos_id = getattr(tokenizer, "eos_token_id", None)
+    if isinstance(eos_id, int) and eos_id >= 0:
+        stop_ids.add(int(eos_id))
+    return stop_ids
+
+
 @dataclass
 class GenerationResult:
     text: str
@@ -761,6 +817,7 @@ class VirtualFrankenModel:
         max_new_tokens: int = 96,
         stop_strings: list[str] | None = None,
         eos_token_ids: list[int] | None = None,
+        stop_token_ids: list[int] | set[int] | None = None,
         reset_peak_mem: bool = False,
     ) -> GenerationResult:
         """Deterministic greedy decode (do_sample=False) with real KV-cache."""
@@ -772,10 +829,7 @@ class VirtualFrankenModel:
             prompt_ids = [getattr(tokenizer, "bos_token_id", None) or getattr(tokenizer, "eos_token_id", 1)]
         input_ids = torch.tensor([prompt_ids], dtype=torch.long)
 
-        stop_ids = set(eos_token_ids or [])
-        eos_id = getattr(tokenizer, "eos_token_id", None)
-        if eos_id is not None:
-            stop_ids.add(int(eos_id))
+        stop_ids = _merge_stop_token_ids(tokenizer, stop_token_ids, eos_token_ids)
 
         t0 = time.perf_counter()
         logits, cache = self.forward_logits(input_ids, use_cache=True, logits_to_keep=1)
@@ -838,6 +892,7 @@ class VirtualFrankenModel:
         max_new_tokens: int = 96,
         stop_strings: list[str] | None = None,
         eos_token_ids: list[int] | None = None,
+        stop_token_ids: list[int] | set[int] | None = None,
         reset_peak_mem: bool = False,
     ) -> list[GenerationResult]:
         """Exact left-padded batched greedy decode amortizing weight casts across prompts."""
@@ -851,6 +906,7 @@ class VirtualFrankenModel:
                     max_new_tokens=max_new_tokens,
                     stop_strings=stop_strings,
                     eos_token_ids=eos_token_ids,
+                    stop_token_ids=stop_token_ids,
                     reset_peak_mem=reset_peak_mem,
                 )
             ]
@@ -877,10 +933,7 @@ class VirtualFrankenModel:
         # Exact position_ids for left-padded sequences (real tokens start at 0).
         pos_ids = (attn_mask.cumsum(dim=1) - 1).clamp_min(0)
 
-        stop_ids = set(eos_token_ids or [])
-        eos_id = getattr(tokenizer, "eos_token_id", None)
-        if eos_id is not None:
-            stop_ids.add(int(eos_id))
+        stop_ids = _merge_stop_token_ids(tokenizer, stop_token_ids, eos_token_ids)
 
         t0 = time.perf_counter()
         logits, cache = self.forward_logits(

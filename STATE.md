@@ -51,4 +51,14 @@
 
 ## Resumen de commits atómicos
 
-- H0 (`6bb263b`) → H1 (`532f23b`) → H2 (`e5047d7`) → H3 (`9f84fdf`) → H4 (`e6ee17f`) → H5 (`7841f4b`) → H6 (`b91b06a`) → H7 (`2cb8de5`) → H8 (final).
+- H0 (`6bb263b`) → H1 (`532f23b`) → H2 (`e5047d7`) → H3 (`9f84fdf`) → H4 (`e6ee17f`) → H5 (`7841f4b`) → H6 (`b91b06a`) → H7 (`2cb8de5`) → H8 (`df8ac23`) → **H9 (pendiente de commit)**
+
+## H9 · Diagnóstico real, multi-EOS FIM, prompt JSON estricto y contraste web
+
+- **Tokenización especial verificada:** tanto `Qwen2.5-Coder-0.5B-Instruct` como `Qwen2.5-0.5B-Instruct` codifican `<|fim_prefix|>` (`151659`), `<|fim_suffix|>` (`151661`), `<|fim_middle|>` (`151660`), `<|fim_pad|>` (`151662`), `<|file_sep|>` (`151664`), `<|endoftext|>` (`151643`) y `<|im_end|>` (`151645`) como tokens únicos.
+- **Parches aplicados:** `resolve_stop_token_ids` + `stop_token_ids` en `generate_greedy` / `generate_greedy_batch`; `trim_fim_completion` determinista (sangría duplicada del final de `prefix`, reproducción literal del inicio de `suffix`, corte en `;` SQL) sin relajar `sandbox`/`must_not_match`; `STRICT_JSON_SYSTEM_PROMPT` manteniendo `markdown_fence_forbidden` + `jsonschema` 100 % estrictos; contraste `.lineage-node` (`color: var(--text)`) y scroll horizontal visible / ajuste compacto en `#gateTable`.
+- **`eval-base` real GTX 1050 (`runs/gtx1050_qwen05b/baselines_h9.json`, Evo 84):**
+  - `base_instruct`: `13/84 (15.5%)` → **`30/84 (35.7%)`** (`FIM: 1→0/36`, **`JSON: 1→19/26 (73.1%)`**, `Formal: 11→11/22`)
+  - `base_coder`: `20/84 (23.8%)` → **`33/84 (39.3%)`** (**`FIM: 10→23/36 (63.9%)`**, `JSON: 0→0/26`, `Formal: 10→10/22`)
+  - `Multiple statements` en SQL FIM de `base_coder`: `7 → 0`.
+  - Tests H9: `tests/test_h9_fixes.py` 5/5 PASS (suite completa: 35/35 PASS).
