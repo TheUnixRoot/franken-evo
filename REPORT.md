@@ -135,13 +135,37 @@ Con `N=44`, 1 caso equivale a `2.27 pts`; en el ganador global **`10f9e1eb174d30
 |---|---|---:|---:|---:|---|
 | `exports/champion_v2_g3_hybrid_10f9e1eb_hf/` | `10f9e1eb174d3038` | 30 | `2241.1 MB` | **`0.0`** | **`true`** |
 | `exports/champion_v2_g3_fastfim_fd19b71f_hf/` | `fd19b71f449c701d` | 25 | `1956.7 MB` | **`0.0`** | **`true`** |
-| `exports/champion_qwen05b_hf/` *(H6 histórico)* | `5bbf3eb3299716b0` | 25 | `1956.7 MB` | **`0.0`** | **`true`** |
 
-Espacio libre restante en `D:` tras los 3 exports FP32: **`26.28 GB`** (`C:` estaba en `0 MB` libres durante `H10–H11`; todas las operaciones usaron `D:\APPS\franken-evo\.cache`).
+*(El export histórico de H6 `exports/champion_qwen05b_hf/` fue eliminado en `H12` para liberar espacio en `D:`; sus métricas siguen registradas en la sección 6.)*
 
 ---
 
-## 5. Histórico: Campaña Inicial `H6` (`runs/gtx1050_qwen05b`, pre-H9/H10)
+## 5. Artefactos GGUF y Benchmark Real en `llama.cpp` (`H12`)
+
+Conversión y cuantización realizadas localmente con `llama.cpp b13723` (`convert_hf_to_gguf.py` + `llama-quantize.exe`, `win-cuda-12.4-x64`) en `exports/gguf/` (intermedios `f16` eliminados inmediatamente). Smoke tests y `llama-bench` ejecutados en la **NVIDIA GeForce GTX 1050 (`sm_61`, CUDA 12.4, `-ngl 99`)**.
+
+| Artefacto `.gguf` | Genoma | L | Quant | MiB | `pp512` (tok/s) | `tg128` (tok/s) | Smoke FIM (`fibonacci`) | Smoke JSON estricto | SHA256 |
+|---|---|---:|---|---:|---:|---:|---|---|---|
+| `franken-qwen05b-hybrid-10f9e1eb-30L-q8_0.gguf` | `10f9e1eb174d3038` | 30 | `Q8_0` | 597.19 | 2395.72 ± 2.32 | 71.48 ± 0.33 | FAIL (`AssertionError`, `range(2, n)`) | **PASS** | `8d4da538c66d82e7777d7f2c28d884590634213ae4529cd633af221c9939ad0e` |
+| `franken-qwen05b-hybrid-10f9e1eb-30L-q4_k_m.gguf` | `10f9e1eb174d3038` | 30 | `Q4_K_M` | 437.22 | 2170.45 ± 13.61 | 90.34 ± 0.24 | FAIL (`AssertionError`, `range(2, n)`) | **PASS** | `9c0d7bff0b3cbe13e353311f609f0af0b728e6883c6435ce258ff31661ef6c6e` |
+| `franken-qwen05b-fastfim-fd19b71f-25L-q8_0.gguf` | `fd19b71f449c701d` | 25 | `Q8_0` | 521.59 | 2845.88 ± 26.01 | 81.64 ± 0.40 | **PASS** | FAIL (`markdown_fence_forbidden`) | `18bb8ca79845263fa5d8bdc385b0ddefcd73172ba204c93ebeb81f3666090ce0` |
+| `franken-qwen05b-fastfim-fd19b71f-25L-q4_k_m.gguf` | `fd19b71f449c701d` | 25 | `Q4_K_M` | 389.76 | 2591.59 ± 22.69 | 102.65 ± 0.31 | FAIL (`AssertionError`, `range(2, n)`) | FAIL (`markdown_fence_forbidden`) | `2d27577eda1688fc033ae6afe3dc5267d862c4714fe85be9e8bb1f062f7c17ec` |
+
+### Verificación empírica `25L` vs `30L` (`llama.cpp` frente a `VirtualFrankenModel`)
+
+| Entorno | `fd19b71f` (`25L`) | `10f9e1eb` (`30L`) | Ratio `25L / 30L` |
+|---|---:|---:|---:|
+| `VirtualFrankenModel` G3 (salta `alpha=0.0`) | `18.9 tok/s` | `12.7 tok/s` | **`1.49×`** |
+| `llama.cpp` `Q8_0` (`tg128`, `-ngl 99`) | `81.64 tok/s` | `71.48 tok/s` | **`1.14×`** (`pp512`: `1.19×`) |
+| `llama.cpp` `Q4_K_M` (`tg128`, `-ngl 99`) | `102.65 tok/s` | `90.34 tok/s` | **`1.14×`** (`pp512`: `1.19×`) |
+
+Esto confirma empíricamente la nota técnica de `H11`: `llama.cpp` ejecuta las proyecciones plegadas a cero al coste completo de sus capas, por lo que la ventaja real de `25L` frente a `30L` en `llama.cpp` es **`~1.14×`** en generación (`~1.19×` en *prompt eval*), no el `1.49×` observado en `VirtualFrankenModel`. Además, a escala `0.5B`, `Q8_0` conserva mejor la precisión FIM (`fd19b71f Q8_0` pasa `fibonacci` mientras `Q4_K_M` introduce un *off-by-one* `range(2, n)`).
+
+*(Kits listos en `exports/gguf/`: `MANIFEST.json`, `llama_cpp_smoke.json`, `continue_config_snippet.{yaml,json}`, `HF_MODEL_CARD_hybrid_10f9e1eb.md` y `HF_MODEL_CARD_fastfim_fd19b71f.md`; nada se ha subido a Hugging Face.)*
+
+---
+
+## 6. Histórico: Campaña Inicial `H6` (`runs/gtx1050_qwen05b`, pre-H9/H10)
 
 Ejecutada antes del prompt estricto de JSON (`STRICT_JSON_SYSTEM_PROMPT`), del recorte determinista de *suffix* FIM y de `G1-lite` / semillas Gen 0 (`15/15` evaluaciones en `2768.88 s`, pico VRAM `1372.0 MiB`):
 

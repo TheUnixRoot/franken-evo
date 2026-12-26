@@ -91,21 +91,34 @@ franken-evo serve --run-dir runs/gtx1050_qwen05b_v2 --config configs/gtx1050_qwe
 
 ---
 
-## Conectar el Campeón GGUF a Continue.dev
+## Conectar los Campeones GGUF a Continue.dev (`H12`)
 
-1. Convierte y cuantiza el directorio exportado con `llama.cpp`:
-   ```bash
-   python convert_hf_to_gguf.py exports/champion_v2_g3_hybrid_10f9e1eb_hf --outtype f16 --outfile exports/franken-evo-10f9e1eb174d3038-f16.gguf
-   llama-quantize exports/franken-evo-10f9e1eb174d3038-f16.gguf exports/franken-evo-10f9e1eb174d3038-Q4_K_M.gguf Q4_K_M
-   llama-server -m exports/franken-evo-10f9e1eb174d3038-Q4_K_M.gguf --host 127.0.0.1 --port 8080 --ctx-size 4096 --n-gpu-layers 20
+Los dos campeones `v2` ya fueron convertidos y cuantizados localmente con `llama.cpp b13723` CUDA 12.4 en `exports/gguf/` (gitignored):
+
+| Artefacto `.gguf` | Rol recomendado | MiB | `tg128` GTX 1050 | Smoke FIM / JSON | SHA256 |
+|---|---|---:|---:|---|---|
+| `franken-qwen05b-fastfim-fd19b71f-25L-q8_0.gguf` | Tab-Autocomplete FIM | 521.59 | **81.64 tok/s** | **PASS** / FAIL (fence) | `18bb8ca79845263fa5d8bdc385b0ddefcd73172ba204c93ebeb81f3666090ce0` |
+| `franken-qwen05b-fastfim-fd19b71f-25L-q4_k_m.gguf` | Tab-Autocomplete ultra-rápido | 389.76 | **102.65 tok/s** | FAIL (off-by-one) / FAIL (fence) | `2d27577eda1688fc033ae6afe3dc5267d862c4714fe85be9e8bb1f062f7c17ec` |
+| `franken-qwen05b-hybrid-10f9e1eb-30L-q8_0.gguf` | Híbrido G3 #1 (FIM+JSON) | 597.19 | 71.48 tok/s | FAIL (off-by-one) / **PASS** | `8d4da538c66d82e7777d7f2c28d884590634213ae4529cd633af221c9939ad0e` |
+| `franken-qwen05b-hybrid-10f9e1eb-30L-q4_k_m.gguf` | Híbrido compacto | 437.22 | 90.34 tok/s | FAIL (off-by-one) / **PASS** | `9c0d7bff0b3cbe13e353311f609f0af0b728e6883c6435ce258ff31661ef6c6e` |
+
+*(Verificación empírica en `llama.cpp`: `25L` es **`1.14×`** más rápido en `tg128` y **`1.19×`** en `pp512` frente a `30L`, frente al `1.49×` en `VirtualFrankenModel` porque `llama.cpp` ejecuta las proyecciones en cero.)*
+
+1. Arranca `llama-server` en local (`0 €`, 100 % offline):
+   ```powershell
+   # Campeón Tab-Autocomplete (fd19b71f, 25L, Q8_0 recomendado por precisión FIM)
+   .\.cache\llama-bin\llama-server.exe -m exports\gguf\franken-qwen05b-fastfim-fd19b71f-25L-q8_0.gguf --host 127.0.0.1 --port 8080 -c 4096 -ngl 99
+
+   # Campeón híbrido FIM+JSON (10f9e1eb, 30L, Q4_K_M o Q8_0)
+   .\.cache\llama-bin\llama-server.exe -m exports\gguf\franken-qwen05b-hybrid-10f9e1eb-30L-q4_k_m.gguf --host 127.0.0.1 --port 8081 -c 4096 -ngl 99
    ```
-2. Añade el snippet generado en `exports/champion_v2_g3_hybrid_10f9e1eb_hf/export_manifest.json` a `~/.continue/config.json`:
+2. Pega el snippet de `exports/gguf/continue_config_snippet.yaml` (o `.json`) en `~/.continue/config.yaml` / `~/.continue/config.json`.
    ```json
    {
      "tabAutocompleteModel": {
-       "title": "franken-evo-10f9e1eb174d3038 FIM",
+       "title": "franken-qwen05b-fastfim-fd19b71f-25L (Tab-Autocomplete)",
        "provider": "openai",
-       "model": "franken-evo-10f9e1eb174d3038",
+       "model": "franken-qwen05b-fastfim-fd19b71f-25L-q8_0",
        "apiBase": "http://127.0.0.1:8080/v1",
        "apiKey": "local-zero-cost",
        "promptTemplates": {

@@ -51,7 +51,28 @@
 
 ## Resumen de commits atómicos
 
-- H0 (`6bb263b`) → H1 (`532f23b`) → H2 (`e5047d7`) → H3 (`9f84fdf`) → H4 (`e6ee17f`) → H5 (`7841f4b`) → H6 (`b91b06a`) → H7 (`2cb8de5`) → H8 (`df8ac23`) → H9 (`24c21fc`) → H10 (`eb0a6ee`) → **H11 (cierre final `v2`)**
+- H0 (`6bb263b`) → H1 (`532f23b`) → H2 (`e5047d7`) → H3 (`9f84fdf`) → H4 (`e6ee17f`) → H5 (`7841f4b`) → H6 (`b91b06a`) → H7 (`2cb8de5`) → H8 (`df8ac23`) → H9 (`24c21fc`) → H10 (`eb0a6ee`) → H11 (`3d4999a`) → **H12 (GGUF + `llama.cpp` + limpieza + push)**
+
+## H12 · Saneamiento seguro, GGUF (`Q8_0`/`Q4_K_M`), benchmark `llama.cpp` y push
+
+- **Fase 1 · Saneamiento seguro de disco (antes → después):**
+  - **`C:`:** `4007.8 MB` → **`7699.1 MB`** libres (**`+3691.3 MB`** recuperados; eliminados duplicados HF `Qwen2.5-0.5B-Instruct` `953.3 MB` y `Qwen2.5-Coder-0.5B-Instruct` `942.3 MB` tras verificar copias íntegras en `D:`, y temporales `%LOCALAPPDATA%\Temp` `>24h` `~1836.9 MB`; `uv\cache` `132 MB < 200 MB` intacto; `C:` > `1 GB`, no hizo falta listado Top-10).
+  - **`D:`:** `26.28 GB` → **`27.63 GB`** libres (eliminado export histórico H6 `exports/champion_qwen05b_hf/` `1956.7 MB`, conservados ambos ganadores `v2`).
+- **Fase 2 · Conversión GGUF (`llama.cpp b13723`, `win-cuda-12.4-x64`, detecta `NVIDIA GeForce GTX 1050 sm_61`):**
+  - `gguf-0.19.0`, `sentencepiece-0.2.3` y `protobuf-7.37.1` instalados en `.venv` (caché en `D:\APPS\franken-evo\.cache`).
+  - `exports/gguf/franken-qwen05b-hybrid-10f9e1eb-30L-q8_0.gguf`: `597.19 MiB` | `sha256=8d4da538c66d82e7777d7f2c28d884590634213ae4529cd633af221c9939ad0e`
+  - `exports/gguf/franken-qwen05b-hybrid-10f9e1eb-30L-q4_k_m.gguf`: `437.22 MiB` | `sha256=9c0d7bff0b3cbe13e353311f609f0af0b728e6883c6435ce258ff31661ef6c6e`
+  - `exports/gguf/franken-qwen05b-fastfim-fd19b71f-25L-q8_0.gguf`: `521.59 MiB` | `sha256=18bb8ca79845263fa5d8bdc385b0ddefcd73172ba204c93ebeb81f3666090ce0`
+  - `exports/gguf/franken-qwen05b-fastfim-fd19b71f-25L-q4_k_m.gguf`: `389.76 MiB` | `sha256=2d27577eda1688fc033ae6afe3dc5267d862c4714fe85be9e8bb1f062f7c17ec`
+  - Intermedios `f16.gguf` borrados tras cuantizar; registrado en `exports/gguf/MANIFEST.json`.
+- **Fase 3 · Smoke FIM/JSON y `llama-bench` (`-ngl 99`, GTX 1050 CUDA 12.4):**
+  - `10f9e1eb 30L Q8_0`: `pp512=2395.72 ± 2.32`, `tg128=71.48 ± 0.33 tok/s` | FIM `FAIL (AssertionError, range(2, n))` | JSON **`PASS`**.
+  - `10f9e1eb 30L Q4_K_M`: `pp512=2170.45 ± 13.61`, `tg128=90.34 ± 0.24 tok/s` | FIM `FAIL (AssertionError, range(2, n))` | JSON **`PASS`**.
+  - `fd19b71f 25L Q8_0`: `pp512=2845.88 ± 26.01`, `tg128=81.64 ± 0.40 tok/s` | FIM **`PASS`** | JSON `FAIL (markdown_fence_forbidden)`.
+  - `fd19b71f 25L Q4_K_M`: `pp512=2591.59 ± 22.69`, `tg128=102.65 ± 0.31 tok/s` | FIM `FAIL (AssertionError, range(2, n))` | JSON `FAIL (markdown_fence_forbidden)`.
+  - Verificación empírica `25L` vs `30L`: **`1.14×`** en `tg128` (`1.19×` en `pp512`), confirmando la nota de `H11` frente al `1.49×` en `VirtualFrankenModel`.
+  - Kits creados en `exports/gguf/`: `llama_cpp_smoke.json`, `continue_config_snippet.{yaml,json}`, `HF_MODEL_CARD_hybrid_10f9e1eb.md`, `HF_MODEL_CARD_fastfim_fd19b71f.md` (sin subir nada a Hugging Face).
+- **Fase 4 · Higiene Git:** `.gitignore` reforzado explícitamente con `*.safetensors`, `*.gguf`, `*.bin`, `*.pt`.
 
 ## H10 · Pre-filtro estratificado `G1-lite` y 6 semillas Gen 0
 
