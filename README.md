@@ -91,6 +91,13 @@ franken-evo serve --run-dir runs/gtx1050_qwen05b_v2 --config configs/gtx1050_qwe
 
 ---
 
+## Modelos Publicados en Hugging Face (`Theunixroot`)
+
+| Campeón | `safetensors` (`BF16`, `trust_remote_code=False`) | `GGUF` (`BF16` + `Q8_0` + `Q4_K_M`) |
+|---|---|---|
+| **Híbrido G3 #1 (`10f9e1eb174d3038`, `30L`)** | [`Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L`](https://huggingface.co/Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L) | [`Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L-GGUF`](https://huggingface.co/Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L-GGUF) |
+| **Rápido FIM (`fd19b71f449c701d`, `25L`)** | [`Theunixroot/franken-qwen05b-fastfim-fd19b71f-25L`](https://huggingface.co/Theunixroot/franken-qwen05b-fastfim-fd19b71f-25L) | [`Theunixroot/franken-qwen05b-fastfim-fd19b71f-25L-GGUF`](https://huggingface.co/Theunixroot/franken-qwen05b-fastfim-fd19b71f-25L-GGUF) |
+
 ## Conectar los Campeones GGUF a Continue.dev (`H12`)
 
 Los dos campeones `v2` ya fueron convertidos y cuantizados localmente con `llama.cpp b13723` CUDA 12.4 en `exports/gguf/` (gitignored):
