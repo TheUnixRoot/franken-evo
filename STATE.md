@@ -51,7 +51,16 @@
 
 ## Resumen de commits atómicos
 
-- H0 (`6bb263b`) → H1 (`532f23b`) → H2 (`e5047d7`) → H3 (`9f84fdf`) → H4 (`e6ee17f`) → H5 (`7841f4b`) → H6 (`b91b06a`) → H7 (`2cb8de5`) → H8 (`df8ac23`) → H9 (`24c21fc`) → H10 (`eb0a6ee`) → H11 (`3d4999a`) → H12 (`0743531`) → **H13 (publicación HF `BF16` + `GGUF` y cierre)**
+- H0 (`6bb263b`) → H1 (`532f23b`) → H2 (`e5047d7`) → H3 (`9f84fdf`) → H4 (`e6ee17f`) → H5 (`7841f4b`) → H6 (`b91b06a`) → H7 (`2cb8de5`) → H8 (`df8ac23`) → H9 (`24c21fc`) → H10 (`eb0a6ee`) → H11 (`3d4999a`) → H12 (`0743531`) → H13 (`505f68f`) → **H14 (soporte `Qwen3ForCausalLM`)**
+
+## H14 · Soporte `Qwen3ForCausalLM`, `enable_thinking=False` y baseline real `Qwen3-0.6B`
+
+- **Cambios:** `ArchSpec` / `get_arch_spec` en `virtual_model.py` (`qwen2` y `qwen3`, guard contra mezcla de arquitecturas), exportador dinámico en `exporter.py`, `model_type` opcional en `SyntheticTinyConfig` (`config.py`), `enable_thinking=False` automático en `format_instruct_prompt` (`g1_fim_json.py`), `configs/gtx1050_qwen3_06b.yaml` (`Qwen/Qwen3-0.6B` + `suayptalha/Qwen3-0.6B-Code-Expert`, Apache-2.0, `28L`, `hidden=1024`, `head_dim=128`, `16/8` GQA).
+- **Verificación:** `ruff check .` limpio, **`45/45` pytest PASS** (incluye `tests/test_qwen3.py`: paridad logits `< 1e-4`, paridad batch, export round-trip `AutoModelForCausalLM(..., trust_remote_code=False)` con `o_proj=0`, rechazo `qwen2+qwen3` y toggle `enable_thinking=False`), `doctor` `14/14 PASS`.
+- **`eval-base` real GTX 1050 (`runs/gtx1050_qwen3_06b/baselines_qwen3.json`, `0` OOM, `≤ 1448 MiB` VRAM):**
+  - `Qwen/Qwen3-0.6B` (`f365dfbbabd70df2`, `L=28`): Evo **`27.4%`** (`FIM=0.0%`, `JSON=42.3%`, `Formal=54.5%`), `ppl=6.29`, `14.6 tok/s`, VRAM **`1448 MiB`**, `264.6 s` *(0 `<think>` en JSON/Formal; 13 fallos JSON por `markdown_fence_forbidden`)*.
+  - `suayptalha/Qwen3-0.6B-Code-Expert` (`9466a8247aabd16b`, `L=28`): Evo **`26.2%`** (`FIM=19.4%`, `JSON=7.7%`, **`Formal=59.1%`**), `ppl=5.72`, `11.9 tok/s`, VRAM **`1420 MiB`**, `280.5 s` *(24 fallos JSON por `markdown_fence_forbidden`)*.
+- **Nota honesta:** ambos padres son muy fuertes en `Formal` (`54.5–59.1%`, superando a `Qwen2.5-0.5B`) y ortogonales en JSON crudo (`42.3%` vs `7.7%`), pero `Qwen3-0.6B` pierde FIM nativo por el post-entrenamiento de razonamiento (`</think>` en FIM SQL). Para maximizar FIM en Qwen3 también se puede probar `Qwen/Qwen3-0.6B-Base` cambiando una sola línea del YAML.
 
 ## H13 · Publicación unificada en Hugging Face (`Theunixroot`)
 

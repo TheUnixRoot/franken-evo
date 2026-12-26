@@ -1,4 +1,4 @@
-"""Zero-copy VirtualFrankenModel runtime for Qwen2/Llama with Pascal sm_61 hybrid FP32 execution."""
+"""Zero-copy VirtualFrankenModel runtime for Qwen2/Qwen3 with Pascal sm_61 hybrid FP32 execution."""
 
 from __future__ import annotations
 
@@ -116,6 +116,63 @@ class ByteTokenizer:
         )
 
 
+@dataclass(frozen=True)
+class ArchSpec:
+    model_type: str
+    config_cls: type[Any]
+    causal_lm_cls: type[Any]
+    decoder_layer_cls: type[Any]
+    attention_cls: type[Any]
+    rmsnorm_cls: type[Any]
+    rotary_cls: type[Any]
+
+
+def get_arch_spec(model_type_or_cfg: str | Any) -> ArchSpec:
+    """Resolve Qwen2 or Qwen3 transformer classes from a config object or model_type string."""
+    if isinstance(model_type_or_cfg, str):
+        model_type = model_type_or_cfg.lower()
+    else:
+        model_type = str(getattr(model_type_or_cfg, "model_type", "")).lower()
+
+    if model_type == "qwen2":
+        from transformers.models.qwen2.modeling_qwen2 import Qwen2Attention
+
+        return ArchSpec(
+            model_type="qwen2",
+            config_cls=Qwen2Config,
+            causal_lm_cls=Qwen2ForCausalLM,
+            decoder_layer_cls=Qwen2DecoderLayer,
+            attention_cls=Qwen2Attention,
+            rmsnorm_cls=Qwen2RMSNorm,
+            rotary_cls=Qwen2RotaryEmbedding,
+        )
+    if model_type == "qwen3":
+        from transformers import Qwen3Config, Qwen3ForCausalLM
+        from transformers.models.qwen3.modeling_qwen3 import (
+            Qwen3Attention,
+            Qwen3DecoderLayer,
+            Qwen3RMSNorm,
+            Qwen3RotaryEmbedding,
+        )
+
+        return ArchSpec(
+            model_type="qwen3",
+            config_cls=Qwen3Config,
+            causal_lm_cls=Qwen3ForCausalLM,
+            decoder_layer_cls=Qwen3DecoderLayer,
+            attention_cls=Qwen3Attention,
+            rmsnorm_cls=Qwen3RMSNorm,
+            rotary_cls=Qwen3RotaryEmbedding,
+        )
+    raise ValueError(f"Unsupported model_type {model_type!r}; supported: 'qwen2', 'qwen3'")
+
+
+def supported_causal_lm_types() -> tuple[type[Any], ...]:
+    from transformers import Qwen3ForCausalLM
+
+    return (Qwen2ForCausalLM, Qwen3ForCausalLM)
+
+
 @dataclass
 class ParentModelStore:
     """In-RAM parent model weights partitioned per decoder layer (FP16 or FP32 on CPU)."""
@@ -123,7 +180,7 @@ class ParentModelStore:
     name: str
     model_id: str
     role: str
-    config: Qwen2Config
+    config: Any
     embed_tokens: torch.Tensor
     norm_weight: torch.Tensor
     lm_head_weight: torch.Tensor | None  # None when tied to embed_tokens
@@ -150,7 +207,7 @@ class ParentModelStore:
 
 
 def _extract_parent_store(
-    model: Qwen2ForCausalLM,
+    model: Any,
     name: str,
     model_id: str,
     role: str,
@@ -206,6 +263,28 @@ def build_synthetic_qwen2_config(tiny: SyntheticTinyConfig) -> Qwen2Config:
     )
 
 
+def build_synthetic_qwen3_config(tiny: SyntheticTinyConfig) -> Any:
+    from transformers import Qwen3Config
+
+    head_dim = tiny.hidden_size // tiny.num_attention_heads
+    return Qwen3Config(
+        vocab_size=tiny.vocab_size,
+        hidden_size=tiny.hidden_size,
+        intermediate_size=tiny.intermediate_size,
+        num_hidden_layers=tiny.num_hidden_layers,
+        num_attention_heads=tiny.num_attention_heads,
+        num_key_value_heads=tiny.num_key_value_heads,
+        head_dim=head_dim,
+        max_position_embeddings=tiny.max_position_embeddings,
+        tie_word_embeddings=tiny.tie_word_embeddings,
+        rms_norm_eps=1e-6,
+        rope_theta=1000000.0,
+        attention_bias=False,
+        attention_dropout=0.0,
+        attn_implementation="eager",
+    )
+
+
 def load_parent_models(
     cfg: FrankenConfig,
     hf_cache_dir: str | None = None,
@@ -215,11 +294,16 @@ def load_parent_models(
     storage_dtype = torch.float16 if cfg.runtime.dtype_storage == "float16" else torch.float32
 
     if cfg.synthetic_tiny is not None:
-        tiny_cfg = build_synthetic_qwen2_config(cfg.synthetic_tiny)
+        arch = get_arch_spec(cfg.synthetic_tiny.model_type)
+        tiny_cfg = (
+            build_synthetic_qwen3_config(cfg.synthetic_tiny)
+            if arch.model_type == "qwen3"
+            else build_synthetic_qwen2_config(cfg.synthetic_tiny)
+        )
         parents: list[ParentModelStore] = []
         for idx, m_spec in enumerate(cfg.models):
             torch.manual_seed(cfg.seed + idx * 1009)
-            model = Qwen2ForCausalLM(tiny_cfg).to(dtype=storage_dtype)
+            model = arch.causal_lm_cls(tiny_cfg).to(dtype=storage_dtype)
             model.eval()
             parents.append(
                 _extract_parent_store(model, m_spec.name, m_spec.model_id, m_spec.role, storage_dtype)
@@ -229,8 +313,10 @@ def load_parent_models(
         tokenizer = ByteTokenizer(vocab_size=cfg.synthetic_tiny.vocab_size)
         return parents, tokenizer
 
+    supported = supported_causal_lm_types()
     parents = []
     tokenizer: Any = None
+    expected_model_type: str | None = None
     for _idx, m_spec in enumerate(cfg.models):
         if tokenizer is None:
             tokenizer = AutoTokenizer.from_pretrained(
@@ -245,9 +331,18 @@ def load_parent_models(
             attn_implementation="eager",
             trust_remote_code=False,
         )
-        if not isinstance(model, Qwen2ForCausalLM):
+        if not isinstance(model, supported):
             raise TypeError(
-                f"Expected Qwen2ForCausalLM for '{m_spec.model_id}', got {type(model).__name__}"
+                f"Expected Qwen2ForCausalLM or Qwen3ForCausalLM for '{m_spec.model_id}', "
+                f"got {type(model).__name__}"
+            )
+        cur_type = str(getattr(model.config, "model_type", "")).lower()
+        if expected_model_type is None:
+            expected_model_type = cur_type
+        elif cur_type != expected_model_type:
+            raise ValueError(
+                f"Parent architecture mismatch: '{parents[0].model_id}' is {expected_model_type!r}, "
+                f"but '{m_spec.model_id}' is {cur_type!r}"
             )
         model.eval()
         parents.append(
@@ -259,8 +354,8 @@ def load_parent_models(
     return parents, tokenizer
 
 
-def _decoder_layer_call_supports_position_embeddings() -> bool:
-    sig = inspect.signature(Qwen2DecoderLayer.forward)
+def _decoder_layer_call_supports_position_embeddings(layer_cls: type[Any] = Qwen2DecoderLayer) -> bool:
+    sig = inspect.signature(layer_cls.forward)
     return "position_embeddings" in sig.parameters
 
 
@@ -292,7 +387,7 @@ def _layer_bytes(layer_sd: dict[str, torch.Tensor]) -> int:
 
 
 def _copy_state_dict_to_module_fp32(
-    module: Qwen2DecoderLayer,
+    module: torch.nn.Module,
     layer_sd: dict[str, torch.Tensor],
     device: torch.device,
 ) -> None:
@@ -426,20 +521,29 @@ class VirtualFrankenModel:
         self._storage_dtype = (
             torch.float16 if self.mode == "gtx1050_hybrid_fp32" else torch.float32
         )
-        self._has_pos_emb_arg = _decoder_layer_call_supports_position_embeddings()
-        layer_params = inspect.signature(Qwen2DecoderLayer.forward).parameters
+        base_cfg = parents[genome.embed_src].config
+        base_arch = str(getattr(base_cfg, "model_type", "")).lower()
+        for p in parents:
+            p_arch = str(getattr(p.config, "model_type", "")).lower()
+            if p_arch != base_arch:
+                raise ValueError(
+                    f"Parent architecture mismatch: '{parents[genome.embed_src].model_id}' is "
+                    f"{base_arch!r}, but '{p.model_id}' is {p_arch!r}"
+                )
+        self._arch = get_arch_spec(base_arch)
+        self._has_pos_emb_arg = _decoder_layer_call_supports_position_embeddings(
+            self._arch.decoder_layer_cls
+        )
+        layer_params = inspect.signature(self._arch.decoder_layer_cls.forward).parameters
         self._layer_cache_kw = (
             "past_key_values" if "past_key_values" in layer_params else "past_key_value"
         )
-        from transformers.models.qwen2.modeling_qwen2 import Qwen2Attention
-
-        attn_params = inspect.signature(Qwen2Attention.forward).parameters
+        attn_params = inspect.signature(self._arch.attention_cls.forward).parameters
         self._attn_cache_kw = (
             "past_key_values" if "past_key_values" in attn_params else "past_key_value"
         )
 
-        base_cfg = parents[genome.embed_src].config
-        self.config = Qwen2Config.from_dict(base_cfg.to_dict())
+        self.config = self._arch.config_cls.from_dict(base_cfg.to_dict())
         self.config.num_hidden_layers = genome.num_layers
         self.config.layer_types = ["full_attention"] * genome.num_layers
         self.config._attn_implementation = "eager"
@@ -452,20 +556,20 @@ class VirtualFrankenModel:
         self._lm_head_gpu_fp32: torch.Tensor | None = None
         self._lm_head_on_gpu_mode: str = "cpu_stream"
 
-        self.norm = Qwen2RMSNorm(self.config.hidden_size, eps=self.config.rms_norm_eps).to(
+        self.norm = self._arch.rmsnorm_cls(self.config.hidden_size, eps=self.config.rms_norm_eps).to(
             device=self.device, dtype=torch.float32
         )
         with torch.no_grad():
             self.norm.weight.copy_(embed_parent.norm_weight.to(device=self.device, dtype=torch.float32))
 
-        self.rotary_emb = Qwen2RotaryEmbedding(config=self.config).to(
+        self.rotary_emb = self._arch.rotary_cls(config=self.config).to(
             device=self.device, dtype=torch.float32
         )
 
         self._layer_slots: list[dict[str, torch.Tensor]] = []
         self._layer_locations: list[str] = []  # "cuda_fp16", "cpu_pinned_fp16", "cpu_fp32", "cuda_fp32"
-        self._scratch_layer: Qwen2DecoderLayer | None = None
-        self._resident_layers: list[Qwen2DecoderLayer] = []
+        self._scratch_layer: torch.nn.Module | None = None
+        self._resident_layers: list[torch.nn.Module] = []
         self._lm_head_chunk_size = 16384
         self._lm_head_chunk_buf: torch.Tensor | None = None
         self._closed = False
@@ -487,7 +591,7 @@ class VirtualFrankenModel:
                 merged = materialize_step_state_dict(
                     step, sd_a, sd_b, storage_dtype=torch.float32, apply_alpha_folding=True
                 )
-                layer = Qwen2DecoderLayer(self.config, layer_idx=idx).to(
+                layer = self._arch.decoder_layer_cls(self.config, layer_idx=idx).to(
                     device=self.device, dtype=torch.float32
                 )
                 _copy_state_dict_to_module_fp32(layer, merged, self.device)
@@ -507,7 +611,7 @@ class VirtualFrankenModel:
                 merged = materialize_step_state_dict(
                     step, sd_a, sd_b, storage_dtype=torch.float32, apply_alpha_folding=True
                 )
-                layer = Qwen2DecoderLayer(self.config, layer_idx=idx).to(
+                layer = self._arch.decoder_layer_cls(self.config, layer_idx=idx).to(
                     device=self.device, dtype=torch.float32
                 )
                 _copy_state_dict_to_module_fp32(layer, merged, self.device)
@@ -518,7 +622,7 @@ class VirtualFrankenModel:
 
         # gtx1050_hybrid_fp32:
         # 1) Reuse a single FP32 scratch decoder layer on CUDA.
-        self._scratch_layer = Qwen2DecoderLayer(self.config, layer_idx=0).to(
+        self._scratch_layer = self._arch.decoder_layer_cls(self.config, layer_idx=0).to(
             device=self.device, dtype=torch.float32
         )
         self._scratch_layer.eval()

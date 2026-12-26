@@ -98,16 +98,26 @@ def format_instruct_prompt(
     user_prompt: str,
     system_prompt: str = DEFAULT_FORMAL_SYSTEM_PROMPT,
 ) -> str:
-    """Apply tokenizer chat template for instruct models; fall back to raw prompt in CI."""
-    if hasattr(tokenizer, "apply_chat_template") and getattr(tokenizer, "chat_template", None):
+    """Apply tokenizer chat template for instruct models; fall back to raw prompt in CI.
+
+    For Qwen3 templates that expose `enable_thinking`, disables `<think>...</think>` blocks
+    so strict JSON/code/formal gates start directly with the answer.
+    """
+    chat_tpl = getattr(tokenizer, "chat_template", None)
+    if hasattr(tokenizer, "apply_chat_template") and chat_tpl:
+        kwargs: dict[str, Any] = {
+            "tokenize": False,
+            "add_generation_prompt": True,
+        }
+        if "enable_thinking" in str(chat_tpl):
+            kwargs["enable_thinking"] = False
         return str(
             tokenizer.apply_chat_template(
                 [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
                 ],
-                tokenize=False,
-                add_generation_prompt=True,
+                **kwargs,
             )
         )
     return user_prompt

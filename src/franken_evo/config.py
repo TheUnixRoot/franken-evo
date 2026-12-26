@@ -20,6 +20,7 @@ class ModelSpec(BaseModel):
 class SyntheticTinyConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    model_type: Literal["qwen2", "qwen3"] = "qwen2"
     vocab_size: int = Field(default=256, ge=64)
     hidden_size: int = Field(default=64, ge=32)
     intermediate_size: int = Field(default=128, ge=64)

@@ -8,11 +8,11 @@ from pathlib import Path
 from typing import Any
 
 import torch
-from transformers import AutoModelForCausalLM, Qwen2Config, Qwen2ForCausalLM
+from transformers import AutoModelForCausalLM
 
 from franken_evo.genome import Genome, assert_valid_genome
 from franken_evo.merge_ops import materialize_step_state_dict
-from franken_evo.virtual_model import ParentModelStore, VirtualFrankenModel
+from franken_evo.virtual_model import ParentModelStore, VirtualFrankenModel, get_arch_spec
 
 
 def build_gguf_and_continue_snippets(
@@ -66,11 +66,12 @@ def _render_franken_card(
     save_dtype_str: str,
     metrics: dict[str, Any] | None,
     snippets: dict[str, Any],
+    arch_name: str = "Qwen2ForCausalLM",
 ) -> str:
     lines = [
         f"# Franken-Model Card · `{genome.genome_id}`",
         "",
-        "- **Format:** Standard `Qwen2ForCausalLM` (`safetensors`, `trust_remote_code=False`)",
+        f"- **Format:** Standard `{arch_name}` (`safetensors`, `trust_remote_code=False`)",
         f"- **Hidden layers:** `{genome.num_layers}` (base `{genome.base_num_layers}`)",
         f"- **Storage dtype:** `{save_dtype_str}`",
         f"- **Mutation op:** `{genome.mutation_op}`",
@@ -140,13 +141,14 @@ def export_genome_hf(
     out_dir.mkdir(parents=True, exist_ok=True)
 
     embed_parent = parents[genome.embed_src]
-    export_cfg = Qwen2Config.from_dict(embed_parent.config.to_dict())
+    arch = get_arch_spec(embed_parent.config)
+    export_cfg = arch.config_cls.from_dict(embed_parent.config.to_dict())
     export_cfg.num_hidden_layers = genome.num_layers
     export_cfg.layer_types = ["full_attention"] * genome.num_layers
     export_cfg.torch_dtype = save_dtype
     export_cfg._attn_implementation = "eager"
 
-    model = Qwen2ForCausalLM(export_cfg).to(device="cpu", dtype=dtype)
+    model = arch.causal_lm_cls(export_cfg).to(device="cpu", dtype=dtype)
     model.eval()
 
     with torch.no_grad():
@@ -196,7 +198,14 @@ def export_genome_hf(
         **snippets,
     }
     (out_dir / "export_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    card = _render_franken_card(genome, parents, save_dtype, metrics, snippets)
+    card = _render_franken_card(
+        genome,
+        parents,
+        save_dtype,
+        metrics,
+        snippets,
+        arch_name=arch.causal_lm_cls.__name__,
+    )
     (out_dir / "FRANKEN_CARD.md").write_text(card, encoding="utf-8")
     return out_dir
 
