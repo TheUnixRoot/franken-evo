@@ -53,12 +53,12 @@
 
 - H0 (`6bb263b`) → H1 (`532f23b`) → H2 (`e5047d7`) → H3 (`9f84fdf`) → H4 (`e6ee17f`) → H5 (`7841f4b`) → H6 (`b91b06a`) → H7 (`2cb8de5`) → H8 (`df8ac23`) → H9 (`24c21fc`) → H10 (`eb0a6ee`) → H11 (`3d4999a`) → H12 (`0743531`) → **H13 (publicación HF `BF16` + `GGUF` y cierre)**
 
-## H13 · Publicación verificada en Hugging Face (`Theunixroot`)
+## H13 · Publicación unificada en Hugging Face (`Theunixroot`)
 
-- `Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L` (`BF16` `safetensors` `1112.99 MiB`, `sha256=4d6b1f256908c13e7dc498ce206fb1cb20d910c7087d1ed5c18ab6c0420c9813`, `finite=true`, `top1_match=true`)
-- `Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L-GGUF` (`BF16` `1118.80 MiB` + `Q8_0` `597.19 MiB` + `Q4_K_M` `437.22 MiB`)
-- `Theunixroot/franken-qwen05b-fastfim-fd19b71f-25L` (`BF16` `safetensors` `970.77 MiB`, `sha256=bfadc0b9b55ab31e21e1617a63f9158ccc61b33e6724de0006324e2fb3b40016`, `finite=true`, `top1_match=true`)
-- `Theunixroot/franken-qwen05b-fastfim-fd19b71f-25L-GGUF` (`BF16` `976.55 MiB` + `Q8_0` `521.59 MiB` + `Q4_K_M` `389.76 MiB`)
+- Repos consolidados (`BF16` `safetensors` + `GGUF` `BF16`/`Q8_0`/`Q4_K_M` juntos; antiguos `-GGUF` eliminados):
+  - `Theunixroot/Qwen2.5-0.5B-FrankenEvo-CoderInstruct-Hybrid-30L` (`10f9e1eb174d3038`, `16` archivos, `finite=true`, `top1_match=true`)
+  - `Theunixroot/Qwen2.5-0.5B-FrankenEvo-FastFIM-25L` (`fd19b71f449c701d`, `16` archivos, `finite=true`, `top1_match=true`)
+- Colección actualizada (`2` modelos): `https://huggingface.co/collections/Theunixroot/qwen25-05b-frankenevo-zero-gradient-evolutionary-merges-6b301dd4cafd9fb2b2b6ad54`
 - `.cache/hf_staging/` limpiado tras verificación remota (`D:` libre: `24.67 GB`, `C:` libre: `7653.2 MB`).
 
 ## H12 · Saneamiento seguro, GGUF (`Q8_0`/`Q4_K_M`), benchmark `llama.cpp` y push

@@ -93,12 +93,14 @@ franken-evo serve --run-dir runs/gtx1050_qwen05b_v2 --config configs/gtx1050_qwe
 
 ## Modelos Publicados en Hugging Face (`Theunixroot`)
 
-Colección: [`franken-evo · Qwen2.5-0.5B Evolutionary Champions`](https://huggingface.co/collections/Theunixroot/franken-evo-qwen25-05b-evolutionary-champions-6b301dd4cafd9fb2b2b6ad54)
+Colección: [`Qwen2.5-0.5B FrankenEvo · Zero-Gradient Evolutionary Merges`](https://huggingface.co/collections/Theunixroot/qwen25-05b-frankenevo-zero-gradient-evolutionary-merges-6b301dd4cafd9fb2b2b6ad54)
 
-| Campeón | `safetensors` (`BF16`, `trust_remote_code=False`) | `GGUF` (`BF16` + `Q8_0` + `Q4_K_M`) |
-|---|---|---|
-| **Híbrido G3 #1 (`10f9e1eb174d3038`, `30L`)** | [`Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L`](https://huggingface.co/Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L) | [`Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L-GGUF`](https://huggingface.co/Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L-GGUF) |
-| **Rápido FIM (`fd19b71f449c701d`, `25L`)** | [`Theunixroot/franken-qwen05b-fastfim-fd19b71f-25L`](https://huggingface.co/Theunixroot/franken-qwen05b-fastfim-fd19b71f-25L) | [`Theunixroot/franken-qwen05b-fastfim-fd19b71f-25L-GGUF`](https://huggingface.co/Theunixroot/franken-qwen05b-fastfim-fd19b71f-25L-GGUF) |
+Repos unificados (`BF16` `safetensors` + `GGUF` `BF16` / `Q8_0` / `Q4_K_M` + `genome.json`):
+
+| Campeón | Repositorio unificado |
+|---|---|
+| **Híbrido G3 #1 (`10f9e1eb174d3038`, `30L`)** | [`Theunixroot/Qwen2.5-0.5B-FrankenEvo-CoderInstruct-Hybrid-30L`](https://huggingface.co/Theunixroot/Qwen2.5-0.5B-FrankenEvo-CoderInstruct-Hybrid-30L) |
+| **Rápido FIM (`fd19b71f449c701d`, `25L`)** | [`Theunixroot/Qwen2.5-0.5B-FrankenEvo-FastFIM-25L`](https://huggingface.co/Theunixroot/Qwen2.5-0.5B-FrankenEvo-FastFIM-25L) |
 
 ## Conectar los Campeones GGUF a Continue.dev (`H12`)
 

@@ -163,12 +163,14 @@ Esto confirma empíricamente la nota técnica de `H11`: `llama.cpp` ejecuta las 
 
 *(Kits listos en `exports/gguf/`: `MANIFEST.json`, `llama_cpp_smoke.json`, `continue_config_snippet.{yaml,json}`, `HF_MODEL_CARD_hybrid_10f9e1eb.md` y `HF_MODEL_CARD_fastfim_fd19b71f.md`.)*
 
-### Repositorios públicos en Hugging Face (`H13`)
+### Repositorios públicos unificados en Hugging Face (`H13`)
 
-| Campeón | `safetensors` (`BF16`) | `GGUF` (`BF16` / `Q8_0` / `Q4_K_M`) |
+Colección: [`Qwen2.5-0.5B FrankenEvo · Zero-Gradient Evolutionary Merges`](https://huggingface.co/collections/Theunixroot/qwen25-05b-frankenevo-zero-gradient-evolutionary-merges-6b301dd4cafd9fb2b2b6ad54)
+
+| Campeón | Repositorio unificado (`BF16` `safetensors` + `GGUF` `BF16`/`Q8_0`/`Q4_K_M`) | Tamaños (MiB) |
 |---|---|---|
-| `10f9e1eb174d3038` (`30L`) | [`Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L`](https://huggingface.co/Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L) (`1112.99 MiB`) | [`Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L-GGUF`](https://huggingface.co/Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L-GGUF) (`1118.80` / `597.19` / `437.22 MiB`) |
-| `fd19b71f449c701d` (`25L`) | [`Theunixroot/franken-qwen05b-fastfim-fd19b71f-25L`](https://huggingface.co/Theunixroot/franken-qwen05b-fastfim-fd19b71f-25L) (`970.77 MiB`) | [`Theunixroot/franken-qwen05b-fastfim-fd19b71f-25L-GGUF`](https://huggingface.co/Theunixroot/franken-qwen05b-fastfim-fd19b71f-25L-GGUF) (`976.55` / `521.59` / `389.76 MiB`) |
+| `10f9e1eb174d3038` (`30L`) | [`Theunixroot/Qwen2.5-0.5B-FrankenEvo-CoderInstruct-Hybrid-30L`](https://huggingface.co/Theunixroot/Qwen2.5-0.5B-FrankenEvo-CoderInstruct-Hybrid-30L) | `1112.99` (`st`) / `1118.80` / `597.19` / `437.22` |
+| `fd19b71f449c701d` (`25L`) | [`Theunixroot/Qwen2.5-0.5B-FrankenEvo-FastFIM-25L`](https://huggingface.co/Theunixroot/Qwen2.5-0.5B-FrankenEvo-FastFIM-25L) | `970.77` (`st`) / `976.55` / `521.59` / `389.76` |
 
 *(Recarga `BF16` vs `FP32` verificada en CPU: `finite=true`, `top1_match=true`; `mean_abs_diff = 0.07807` en `30L` y `0.05990` en `25L`.)*
 
