@@ -51,7 +51,16 @@
 
 ## Resumen de commits atómicos
 
-- H0 (`6bb263b`) → H1 (`532f23b`) → H2 (`e5047d7`) → H3 (`9f84fdf`) → H4 (`e6ee17f`) → H5 (`7841f4b`) → H6 (`b91b06a`) → H7 (`2cb8de5`) → H8 (`df8ac23`) → **H9 (pendiente de commit)**
+- H0 (`6bb263b`) → H1 (`532f23b`) → H2 (`e5047d7`) → H3 (`9f84fdf`) → H4 (`e6ee17f`) → H5 (`7841f4b`) → H6 (`b91b06a`) → H7 (`2cb8de5`) → H8 (`df8ac23`) → H9 (`24c21fc`) → **H10 (commit)**
+
+## H10 · Pre-filtro estratificado `G1-lite` y 6 semillas Gen 0
+
+- **Configuración:** `evaluation.g1_lite` (`enabled: true`, `6` FIM + `6` JSON + `4` Formal = `16` casos estratificados deterministas) con 4 reglas *niche-safe* y reutilización exacta (0 doble evaluación); 6 semillas Gen 0 parametrizadas por `N`; alias `--run-dir` en `franken-evo evolve`; contador `Killed G1-Lite` y badges `killed_g1_lite`/`seed` en consola web.
+- **Verificación:** `node --check app.js` RC=0, `ruff check .` limpio, **`40/40` tests PASS** (incluyendo `tests/test_h10_g1lite_seeds.py` y aislamiento AST de `g3_holdout.py`; con `--basetemp` en `D:` porque `C:` llegó a `0 MB` libres).
+- **Verificación corta GTX 1050 (`runs/gtx1050_qwen05b_v2`, sin G3 audit, sin tocar histórico `runs/gtx1050_qwen05b/`):**
+  - `14` registros (`2` bases + `6` semillas + `6` mutantes) en `1962.47 s` (`max_wall_minutes_reached`), `0` OOM, pico VRAM `1372.0 MiB` ≤ `1600 MiB`.
+  - `evaluated`: `10` (promedio `191.9 s`), `killed_g0`: `3` (`1.3–1.4 s`), **`killed_g1_lite`: `1`** (`37.8 s`, **5.1× más rápido** que la media completa).
+  - API web verificada sobre `v2`: `{'evaluated': 10, 'killed_g0': 3, 'killed_g1_lite': 1, 'oom_skipped': 0}`, `best=67ac0298cdd98ce8`.
 
 ## H9 · Diagnóstico real, multi-EOS FIM, prompt JSON estricto y contraste web
 

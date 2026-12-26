@@ -49,6 +49,18 @@ gates:
   sandbox_timeout_s: 2.0
   g0_only_chars: 256
 
+evaluation:
+  g1_lite:
+    enabled: true
+    fim_cases: 2
+    json_cases: 2
+    formal_cases: 2
+    synergy_min_fim_hits: 2
+    synergy_min_json_hits: 2
+    specialist_min_rate: 0.50
+    min_total_rate: 0.375
+    pruned_fast_min_rate: 0.25
+
 evolution:
   max_mutants: 12
   max_wall_minutes: 5

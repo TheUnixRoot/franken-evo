@@ -13,6 +13,7 @@ from franken_evo.config import FrankenConfig
 from franken_evo.evolution.map_elites import MapElitesGrid, compute_pareto_frontier
 from franken_evo.evolution.mutations import (
     apply_mutation,
+    build_gen0_seeds,
     op_continuous_refine,
     sample_operator_name,
 )
@@ -182,6 +183,51 @@ def run_evolution(
             baseline_max_ppl = max(ppls)
         _save_checkpoint()
 
+    # Step 1.5: evaluate deterministic Gen-0 cross-model seeds (bypass G1-lite, skip already archived on --resume)
+    instruct_idx = next((i for i, p in enumerate(parents) if p.role == "instruct"), 0)
+    coder_idx = next((i for i, p in enumerate(parents) if p.role == "coder"), min(1, len(parents) - 1))
+    seed_genomes = build_gen0_seeds(
+        base_num_layers=min(p.num_layers for p in parents),
+        instruct_idx=instruct_idx,
+        coder_idx=coder_idx,
+        instruct_genome_id=base_genomes[instruct_idx].genome_id,
+        coder_genome_id=base_genomes[coder_idx].genome_id,
+        protected_head=cfg.genome.protected_head_layers,
+        protected_tail=cfg.genome.protected_tail_layers,
+        min_layers=cfg.genome.min_layers,
+    )
+
+    stop_reason = "completed"
+    for s_idx, sg in enumerate(seed_genomes):
+        if sg.genome_id in seen_ids:
+            continue
+        if mutants_done >= max_mutants:
+            break
+        session_elapsed = time.perf_counter() - t_session_start
+        if session_elapsed >= max_wall_s:
+            stop_reason = "max_wall_minutes_reached"
+            break
+        rec = evaluate_genome_cascaded(
+            parents=parents,
+            tokenizer=tokenizer,
+            genome=sg,
+            cfg=cfg,
+            baseline_max_ppl=baseline_max_ppl,
+            suite=suite,
+            runtime_mode=runtime_mode,
+            role_tag="seed",
+            bypass_g1_lite=True,
+        )
+        inserted, cell = grid.try_insert(rec)
+        rec["cell"] = cell
+        rec["inserted_elite"] = inserted
+        seen_ids.add(sg.genome_id)
+        mutants_done += 1
+        _append_jsonl_atomic(archive_path, rec)
+        _save_checkpoint()
+        if progress_cb:
+            progress_cb(f"[seed {s_idx + 1}/{len(seed_genomes)}] {sg.mutation_op}", rec)
+
     # Maintain parent genome pool from elites + base genomes
     def _pick_parents() -> tuple[Genome, Genome | None]:
         elite_genomes = [Genome.model_validate(e["genome"]) for e in grid.elites()]
@@ -192,8 +238,7 @@ def run_evolution(
         return primary, secondary
 
     # Step 2: evolutionary loop within strict mutant & wall-clock budgets
-    stop_reason = "completed"
-    while mutants_done < max_mutants:
+    while stop_reason == "completed" and mutants_done < max_mutants:
         session_elapsed = time.perf_counter() - t_session_start
         if session_elapsed >= max_wall_s:
             stop_reason = "max_wall_minutes_reached"
@@ -265,7 +310,7 @@ def run_evolution(
     for rec in all_records:
         st = rec.get("status", "unknown")
         status_counts[st] = status_counts.get(st, 0) + 1
-        if rec.get("role_tag") == "mutant":
+        if rec.get("role_tag") in ("mutant", "seed"):
             op = rec.get("mutation_op", "unknown")
             op_counts[op] = op_counts.get(op, 0) + 1
 

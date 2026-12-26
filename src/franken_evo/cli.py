@@ -82,6 +82,19 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
 def _print_record_line(label: str, rec: dict[str, Any]) -> None:
     ppl = (rec.get("g0") or {}).get("ppl")
     ppl_str = f"{ppl:.2f}" if ppl is not None else "n/a"
+    if rec.get("status") == "killed_g1_lite":
+        gl = rec.get("g1_lite") or {}
+        print(
+            f"{label} | id={rec['genome_id']} | status=killed_g1_lite | L={rec['num_layers']} | "
+            f"lite={gl.get('hits', 0)}/{gl.get('total', 0)} "
+            f"(FIM={gl.get('fim_hits', 0)}/{gl.get('fim_total', 0)} "
+            f"JSON={gl.get('json_hits', 0)}/{gl.get('json_total', 0)} "
+            f"F={gl.get('formal_hits', 0)}/{gl.get('formal_total', 0)}) | "
+            f"ppl={ppl_str} | {rec['tok_per_sec']:.1f} tok/s | vram={rec['peak_vram_mib']:.0f} MiB | "
+            f"{rec['wall_ms'] / 1000.0:.1f}s | {gl.get('reason', '')}",
+            flush=True,
+        )
+        return
     print(
         f"{label} | id={rec['genome_id']} | status={rec['status']} | L={rec['num_layers']} | "
         f"score={rec['score'] * 100:.1f}% (FIM={rec['fim_score'] * 100:.1f}% "
@@ -307,7 +320,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_evo = sub.add_parser("evolve", help="Run resumable MAP-Elites evolutionary campaign")
     p_evo.add_argument("--config", type=str, default="configs/gtx1050_qwen05b.yaml")
-    p_evo.add_argument("--output-dir", type=str, default=None)
+    p_evo.add_argument("--output-dir", "--run-dir", dest="output_dir", type=str, default=None)
     p_evo.add_argument("--resume", action="store_true", default=False)
     p_evo.add_argument("--max-mutants", type=int, default=None)
     p_evo.add_argument("--max-wall-minutes", type=float, default=None)

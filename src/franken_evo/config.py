@@ -78,6 +78,26 @@ class GenomeConfig(BaseModel):
         return self
 
 
+class G1LiteConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = True
+    fim_cases: int = Field(default=6, ge=0)
+    json_cases: int = Field(default=6, ge=0)
+    formal_cases: int = Field(default=4, ge=0)
+    synergy_min_fim_hits: int = Field(default=2, ge=0)
+    synergy_min_json_hits: int = Field(default=2, ge=0)
+    specialist_min_rate: float = Field(default=0.50, ge=0.0, le=1.0)
+    min_total_rate: float = Field(default=0.375, ge=0.0, le=1.0)
+    pruned_fast_min_rate: float = Field(default=0.25, ge=0.0, le=1.0)
+
+
+class EvaluationConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    g1_lite: G1LiteConfig = Field(default_factory=G1LiteConfig)
+
+
 class GatesConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -156,6 +176,7 @@ class FrankenConfig(BaseModel):
     runtime: RuntimeConfig = Field(default_factory=RuntimeConfig)
     genome: GenomeConfig = Field(default_factory=GenomeConfig)
     gates: GatesConfig = Field(default_factory=GatesConfig)
+    evaluation: EvaluationConfig = Field(default_factory=EvaluationConfig)
     evolution: EvolutionConfig = Field(default_factory=EvolutionConfig)
     export: ExportConfig = Field(default_factory=ExportConfig)
 

@@ -7,7 +7,7 @@ import random
 import numpy as np
 
 from franken_evo.config import FrankenConfig
-from franken_evo.genome import Genome, LayerStep
+from franken_evo.genome import Genome, LayerStep, default_protected_layers
 
 ALL_OPERATORS = (
     "insert_loop",
@@ -323,3 +323,110 @@ def apply_mutation(
             return res
 
     return op_continuous_refine(primary, rng, cfg, sigma=max(0.05, cfg.evolution.refine_sigma))
+
+
+def build_gen0_seeds(
+    base_num_layers: int,
+    instruct_idx: int,
+    coder_idx: int,
+    instruct_genome_id: str,
+    coder_genome_id: str,
+    protected_head: int = 2,
+    protected_tail: int = 1,
+    min_layers: int = 1,
+) -> list[Genome]:
+    """Build up to 6 deterministic cross-model Gen-0 seed genomes parameterized by N."""
+    n = int(base_num_layers)
+    protected = default_protected_layers(n, protected_head, protected_tail)
+    prot_set = set(protected)
+    both_parents = [coder_genome_id, instruct_genome_id]
+    half = n // 2
+    upper_start = (2 * n) // 3
+    seeds: list[Genome] = []
+
+    def _make(op: str, steps: list[LayerStep], embed_src: int, parents: list[str]) -> Genome:
+        return Genome(
+            parent_ids=parents,
+            mutation_op=op,
+            base_num_layers=n,
+            embed_src=embed_src,
+            protected_layers=list(protected),
+            steps=steps,
+        )
+
+    # 1) seed_slerp_50: SLERP(t=0.50) across all non-protected layers (Coder extremes)
+    steps_slerp50 = [
+        LayerStep(op="single", src_a=(coder_idx, i))
+        if i in prot_set
+        else LayerStep(op="slerp", src_a=(coder_idx, i), src_b=(instruct_idx, i), blend_t=0.50)
+        for i in range(n)
+    ]
+    seeds.append(_make("seed_slerp_50", steps_slerp50, coder_idx, both_parents))
+
+    # 2) seed_ties_50: TIES(t=0.50, density=0.60) on intermediate non-protected layers
+    steps_ties50 = [
+        LayerStep(op="single", src_a=(coder_idx, i))
+        if i in prot_set
+        else LayerStep(
+            op="ties",
+            src_a=(coder_idx, i),
+            src_b=(instruct_idx, i),
+            blend_t=0.50,
+            density=0.60,
+        )
+        for i in range(n)
+    ]
+    seeds.append(_make("seed_ties_50", steps_ties50, coder_idx, both_parents))
+
+    # 3) seed_coder_low_instruct_high: 0..N//2-1 Coder, N//2..N-1 Instruct
+    steps_cl_ih = [
+        LayerStep(op="single", src_a=(coder_idx, i))
+        if i < half
+        else LayerStep(op="single", src_a=(instruct_idx, i))
+        for i in range(n)
+    ]
+    seeds.append(_make("seed_coder_low_instruct_high", steps_cl_ih, coder_idx, both_parents))
+
+    # 4) seed_instruct_low_coder_high: 0..N//2-1 Instruct, N//2..N-1 Coder
+    steps_il_ch = [
+        LayerStep(op="single", src_a=(instruct_idx, i))
+        if i < half
+        else LayerStep(op="single", src_a=(coder_idx, i))
+        for i in range(n)
+    ]
+    seeds.append(_make("seed_instruct_low_coder_high", steps_il_ch, instruct_idx, both_parents))
+
+    # 5) seed_coder_slerp_upper: Coder base + SLERP(t=0.35) with Instruct on upper third non-protected
+    steps_upper = [
+        LayerStep(op="slerp", src_a=(coder_idx, i), src_b=(instruct_idx, i), blend_t=0.35)
+        if (i >= upper_start and i not in prot_set)
+        else LayerStep(op="single", src_a=(coder_idx, i))
+        for i in range(n)
+    ]
+    seeds.append(_make("seed_coder_slerp_upper", steps_upper, coder_idx, both_parents))
+
+    # 6) seed_pruned_fast_coder: prune ~15-20% evenly spaced non-protected layers (only if N > 6)
+    if n > 6:
+        mutable = [i for i in range(n) if i not in prot_set]
+        target_drop = max(3, min(4, round(n * 0.167)))
+        max_drop = max(0, min(len(mutable), n - max(1, min_layers)))
+        drop_count = min(target_drop, max_drop)
+        if drop_count > 0:
+            drop_set: set[int] = set()
+            if drop_count == 1:
+                drop_set.add(mutable[len(mutable) // 2])
+            else:
+                step_f = (len(mutable) - 1) / float(drop_count - 1)
+                for k in range(drop_count):
+                    pos = round(k * step_f)
+                    while mutable[pos] in drop_set and pos + 1 < len(mutable):
+                        pos += 1
+                    drop_set.add(mutable[pos])
+            steps_pruned = [
+                LayerStep(op="single", src_a=(coder_idx, i))
+                for i in range(n)
+                if i not in drop_set
+            ]
+            seeds.append(_make("seed_pruned_fast_coder", steps_pruned, coder_idx, [coder_genome_id]))
+
+    return seeds

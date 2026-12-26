@@ -33,7 +33,22 @@
   function statusClass(st) {
     if (st === "evaluated") return "ok-txt";
     if (st === "killed_g0") return "bad-txt";
+    if (st === "killed_g1_lite") return "lite-txt";
     return "warn-txt";
+  }
+
+  function statusBadgeHtml(st) {
+    if (st === "killed_g1_lite") {
+      return `<span class="status-badge badge-lite">${esc(st)}</span>`;
+    }
+    return `<span class="${statusClass(st)}">${esc(st)}</span>`;
+  }
+
+  function roleHtml(roleTag, role) {
+    if (role === "seed" || roleTag === "seed") {
+      return `<span class="status-badge badge-seed">seed</span>`;
+    }
+    return esc(roleTag);
   }
 
   async function fetchJson(url, opts) {
@@ -63,6 +78,7 @@
     $("runSubtitle").textContent = `${st.config_name} · ${st.stop_reason} · ${fmtNum(st.elapsed_wall_s, 1)}s`;
     $("kpiEval").textContent = st.status_counts.evaluated ?? 0;
     $("kpiKilled").textContent = st.status_counts.killed_g0 ?? 0;
+    $("kpiKilledLite").textContent = st.status_counts.killed_g1_lite ?? 0;
     $("kpiOom").textContent = st.status_counts.oom_skipped ?? 0;
     $("kpiBest").textContent = st.best_elite ? `${fmtNum(st.best_elite.score * 100, 1)}%` : "—";
     $("kpiVram").textContent = `${fmtNum(st.peak_vram_mib, 0)} MiB`;
@@ -196,22 +212,30 @@
     const tbody = $("archiveTable").querySelector("tbody");
     const rows = state.archive.filter((r) => {
       if (!q) return true;
-      return `${r.genome_id} ${r.role_tag} ${r.status} ${r.mutation_op}`.toLowerCase().includes(q);
+      return `${r.genome_id} ${r.role || ""} ${r.role_tag} ${r.status} ${r.mutation_op}`.toLowerCase().includes(q);
     });
     tbody.innerHTML = rows
       .map((r) => {
         const sel = r.genome_id === state.selectedId ? "selected-row" : "";
+        const isLite = r.status === "killed_g1_lite" && r.g1_lite;
+        const scoreCell =
+          r.status === "evaluated"
+            ? `${(r.score * 100).toFixed(1)}%`
+            : isLite
+              ? `${r.g1_lite.hits}/${r.g1_lite.total}L`
+              : "—";
+        const showSub = r.status === "evaluated" || isLite;
         return `
           <tr class="${sel}" data-id="${esc(r.genome_id)}">
             <td>${esc(r.genome_id)}</td>
-            <td>${esc(r.role_tag)}</td>
-            <td class="${statusClass(r.status)}">${esc(r.status)}</td>
+            <td>${roleHtml(r.role_tag, r.role)}</td>
+            <td>${statusBadgeHtml(r.status)}</td>
             <td>${r.num_layers}</td>
             <td class="op-cell" title="${esc(r.mutation_op)}">${esc(trunc(r.mutation_op, 28))}</td>
-            <td>${r.status === "evaluated" ? `${(r.score * 100).toFixed(1)}%` : "—"}</td>
-            <td>${r.status === "evaluated" ? `${(r.fim_score * 100).toFixed(0)}%` : "—"}</td>
-            <td>${r.status === "evaluated" ? `${(r.json_score * 100).toFixed(0)}%` : "—"}</td>
-            <td>${r.status === "evaluated" ? `${(r.formal_score * 100).toFixed(0)}%` : "—"}</td>
+            <td>${scoreCell}</td>
+            <td>${showSub ? `${(r.fim_score * 100).toFixed(0)}%` : "—"}</td>
+            <td>${showSub ? `${(r.json_score * 100).toFixed(0)}%` : "—"}</td>
+            <td>${showSub ? `${(r.formal_score * 100).toFixed(0)}%` : "—"}</td>
             <td>${fmtNum(r.tok_per_sec, 1)}</td>
             <td>${fmtNum(r.peak_vram_mib, 0)}</td>
             <td>${r.ppl !== null && r.ppl !== undefined ? fmtNum(r.ppl, 2) : "—"}</td>
@@ -284,10 +308,11 @@
 
     // Genealogía
     $("lineageView").innerHTML = (detail.lineage || [])
-      .map(
-        (n) =>
-          `<button class="lineage-node" type="button" data-id="${esc(n.genome_id)}" title="${esc(n.mutation_op)}">${esc(n.genome_id)} · ${esc(trunc(n.mutation_op, 16))} (${(n.score * 100).toFixed(0)}%)</button>`
-      )
+      .map((n) => {
+        const tag = n.role === "seed" ? " [seed]" : "";
+        const scoreLbl = n.status === "evaluated" ? `${(n.score * 100).toFixed(0)}%` : n.status;
+        return `<button class="lineage-node" type="button" data-id="${esc(n.genome_id)}" title="${esc(n.mutation_op)} (${esc(n.status)})">${esc(n.genome_id)}${tag} · ${esc(trunc(n.mutation_op, 18))} (${esc(scoreLbl)})</button>`;
+      })
       .join("");
     $("lineageView").querySelectorAll(".lineage-node").forEach((el) => {
       el.addEventListener("click", () => selectGenome(el.getAttribute("data-id")));
@@ -298,7 +323,10 @@
     const diffParts = Object.entries(diffs).map(
       ([role, d]) => `${role}: Δ=${d.score_delta >= 0 ? "+" : ""}${(d.score_delta * 100).toFixed(1)}% (+${d.gains.length} / -${d.losses.length})`
     );
-    $("diffSummary").textContent = diffParts.length ? diffParts.join("  |  ") : "Sin comparativa contra baselines.";
+    const liteInfo = detail.g1_lite
+      ? `G1-lite: ${detail.g1_lite.hits}/${detail.g1_lite.total} (${detail.g1_lite.passed ? "PASS" : "KILL"} · ${detail.g1_lite.reason})`
+      : "";
+    $("diffSummary").textContent = [liteInfo, ...diffParts].filter(Boolean).join("  |  ") || "Sin comparativa contra baselines.";
 
     // Matriz de gates
     const tbody = $("gateTable").querySelector("tbody");

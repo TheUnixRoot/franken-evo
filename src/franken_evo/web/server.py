@@ -54,9 +54,13 @@ class PlaygroundRequest(BaseModel):
 
 def _compact_record(rec: dict[str, Any]) -> dict[str, Any]:
     g0 = rec.get("g0") or {}
+    g1_lite = rec.get("g1_lite")
+    role_tag = rec.get("role_tag", "mutant")
+    role = rec.get("role") or ("base" if str(role_tag).startswith("base_") else role_tag)
     return {
         "genome_id": rec.get("genome_id", ""),
-        "role_tag": rec.get("role_tag", "mutant"),
+        "role": role,
+        "role_tag": role_tag,
         "status": rec.get("status", "unknown"),
         "num_layers": rec.get("num_layers", 0),
         "mutation_op": rec.get("mutation_op", ""),
@@ -74,6 +78,7 @@ def _compact_record(rec: dict[str, Any]) -> dict[str, Any]:
         "wall_ms": float(rec.get("wall_ms", 0.0)),
         "ppl": g0.get("ppl"),
         "g0_reason": g0.get("reason", ""),
+        "g1_lite": g1_lite,
         "repeated_ngram_ratio": g0.get("repeated_ngram_ratio", 0.0),
         "error": rec.get("error", ""),
     }
@@ -91,10 +96,12 @@ def _collect_lineage(genome_id: str, by_id: dict[str, dict[str, Any]]) -> list[d
         rec = by_id.get(cur)
         if not rec:
             continue
+        role_tag = rec.get("role_tag", "mutant")
         chain.append(
             {
                 "genome_id": rec["genome_id"],
-                "role_tag": rec.get("role_tag", "mutant"),
+                "role": rec.get("role") or ("base" if str(role_tag).startswith("base_") else role_tag),
+                "role_tag": role_tag,
                 "mutation_op": rec.get("mutation_op", ""),
                 "parent_ids": rec.get("parent_ids", []),
                 "num_layers": rec.get("num_layers", 0),
@@ -191,7 +198,7 @@ def create_app(
         records = _get_records()
         summary = _get_summary()
         hw = probe_hardware()
-        status_counts = {"evaluated": 0, "killed_g0": 0, "oom_skipped": 0}
+        status_counts = {"evaluated": 0, "killed_g0": 0, "killed_g1_lite": 0, "oom_skipped": 0}
         peak_vram = 0.0
         for rec in records:
             st = rec.get("status", "unknown")
@@ -290,6 +297,7 @@ def create_app(
                 "genome": rec.get("genome"),
                 "layer_locations": rec.get("layer_locations", []),
                 "g0": rec.get("g0"),
+                "g1_lite": rec.get("g1_lite"),
                 "lineage": _collect_lineage(genome_id, by_id),
                 "diffs_vs_baselines": diffs_vs_baselines,
                 "gate_cases": gate_cases,
