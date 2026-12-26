@@ -51,7 +51,7 @@
 
 ## Resumen de commits atómicos
 
-- H0 (`6bb263b`) → H1 (`532f23b`) → H2 (`e5047d7`) → H3 (`9f84fdf`) → H4 (`e6ee17f`) → H5 (`7841f4b`) → H6 (`b91b06a`) → H7 (`2cb8de5`) → H8 (`df8ac23`) → H9 (`24c21fc`) → **H10 (commit)**
+- H0 (`6bb263b`) → H1 (`532f23b`) → H2 (`e5047d7`) → H3 (`9f84fdf`) → H4 (`e6ee17f`) → H5 (`7841f4b`) → H6 (`b91b06a`) → H7 (`2cb8de5`) → H8 (`df8ac23`) → H9 (`24c21fc`) → H10 (`eb0a6ee`) → **H11 (cierre final `v2`)**
 
 ## H10 · Pre-filtro estratificado `G1-lite` y 6 semillas Gen 0
 
@@ -61,6 +61,15 @@
   - `14` registros (`2` bases + `6` semillas + `6` mutantes) en `1962.47 s` (`max_wall_minutes_reached`), `0` OOM, pico VRAM `1372.0 MiB` ≤ `1600 MiB`.
   - `evaluated`: `10` (promedio `191.9 s`), `killed_g0`: `3` (`1.3–1.4 s`), **`killed_g1_lite`: `1`** (`37.8 s`, **5.1× más rápido** que la media completa).
   - API web verificada sobre `v2`: `{'evaluated': 10, 'killed_g0': 3, 'killed_g1_lite': 1, 'oom_skipped': 0}`, `best=67ac0298cdd98ce8`.
+
+## H11 · Campaña diurna `v2` (6.55 h), auditoría ciega G3 y exports verificados
+
+- **Campaña `runs/gtx1050_qwen05b_v2`:** `144` registros (`99` `evaluated`, `33` `killed_g1_lite` en `55.8 s` medios vs `218.8 s` completos = **`3.92×`**, `12` `killed_g0` en `1.64 s`, `0` OOM), pico VRAM **`1410.0 MiB` ≤ `1600 MiB`**, `6/9` nichos MAP-Elites, `5` Pareto, ahorro estimado `133.1 min`.
+- **Auditoría ciega G3 (`44` casos):** **5/5 campeones de Pareto superaron a ambos bases** (`base_instruct`: `17/44 = 38.6%`, `base_coder`: `16/44 = 36.4%`).
+  - Campeón híbrido G3 `10f9e1eb174d3038` (`L=30`): Evo `42/84 (50.0%)` → **G3 `21/44 (47.7%)`** (`FIM=7/18`, `JSON=9/12`, `F=5/14`, brecha `−2.3 pts`). Exportado y verificado en `exports/champion_v2_g3_hybrid_10f9e1eb_hf/` (`2241.1 MB`, **`max_abs_diff = 0.0`**, **`tokens_match = true`**).
+  - Campeón rápido/equilibrado `fd19b71f449c701d` (`L=25`): Evo `34/84 (40.5%)` → **G3 `19/44 (43.2%)`** (`FIM=9/18`, `JSON=3/12`, `F=7/14`, `18.9 tok/s` en `VirtualFrankenModel`, brecha `+2.7 pts`). Exportado y verificado en `exports/champion_v2_g3_fastfim_fd19b71f_hf/` (`1956.7 MB`, **`max_abs_diff = 0.0`**, **`tokens_match = true`**).
+- **Documentación y disco:** `REPORT.md` y `README.md` actualizados (`v2` principal, `H6` histórico). Espacio libre restante en `D:`: **`26.28 GB`** (`C:` en `0 MB`, sin escrituras a `C:`).
+- **Pendiente de decisión del usuario:** `git push` no ejecutado por instrucción explícita.
 
 ## H9 · Diagnóstico real, multi-EOS FIM, prompt JSON estricto y contraste web
 

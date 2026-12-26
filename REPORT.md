@@ -1,75 +1,156 @@
-# REPORT.md · Informe Empírico de Campaña H6 y Auditoría Ciega G3
+# REPORT.md · Informe Empírico (`v2` Principal + Histórico `H6`)
 
-**Fecha:** 2026-12-25  
+**Fecha:** 2026-12-26  
 **Presupuesto de API:** **0 tokens / 0 €** (100 % local y determinista)
 
-## 1. Configuración y Hardware Real
+---
+
+## 1. Hardware y Configuración
 
 - **GPU:** `NVIDIA GeForce GTX 1050` · Pascal `sm_61` · `2047.9 MiB` VRAM total (`1627.8 MiB` libre al inicio con WDDM activo)
 - **CPU / RAM:** `Intel Core i7-7700HQ` (`4C/8T`) · `16304.7 MiB` RAM
 - **Stack:** `Python 3.11.0`, `torch 2.5.1+cu124`, `CUDA 12.4`, `transformers 4.57.6`
-- **Modo de ejecución:** `gtx1050_hybrid_fp32` (pesos base en CPU RAM FP16: `942.29 + 942.29 = 1884.58 MiB`; caché de capas en GPU FP16 hasta `760 MiB`, capas sobrantes a RAM *pinned*; cómputo **siempre en FP32**; `bf16`, `fp16_autocast`, `Triton` y `torch.compile` deshabilitados)
+- **Modo:** `gtx1050_hybrid_fp32` (pesos base en CPU RAM FP16: `942.29 + 942.29 = 1884.58 MiB`; caché de capas GPU FP16 hasta `760 MiB`, exceso a RAM *pinned*; cómputo **siempre FP32**; `bf16`, `fp16_autocast`, `Triton` y `torch.compile` bloqueados)
 - **Modelos base:**
   - `model_0` (`instruct`): `Qwen/Qwen2.5-0.5B-Instruct` (24 capas)
   - `model_1` (`coder`): `Qwen/Qwen2.5-Coder-0.5B-Instruct` (24 capas)
-- **Baterías deterministas:**
-  - Evolución (`evolution_suite.json`): `84` casos (`36` FIM nativo + `26` JSON/Tool-Calling estricto sin *markdown fences* + `22` Formal/Paramétricos)
-  - Holdout ciego (`holdout_suite.json`, jamás tocado en evolución): `44` casos (`18` FIM + `12` JSON/Tools + `14` Formal/Paramétricos)
-- **Presupuesto campaña:** `--max-mutants 60 --max-wall-minutes 45` (`eval_batch_size: 8`, `seed: 42`, chat template nativo en JSON/Formal, `<|fim_prefix|>...<|fim_middle|>` crudo en FIM)
-- **Parada:** `max_wall_minutes_reached` tras **`2768.88 s` (~46m09s)** · **`15/15` evaluaciones válidas** (`2` baselines + `13` mutantes, `0` OOM, `0` crashes, `0` `killed_g0`)
+- **Baterías deterministas (post-H9, sin relajar `jsonschema` ni *sandboxes*):**
+  - Evolución (`evolution_suite.json`): `84` casos (`36` FIM nativo + `26` JSON/Tools estricto sin *markdown fences* + `22` Formal/Paramétricos)
+  - Holdout ciego (`holdout_suite.json`, jamás tocado durante la evolución): `44` casos (`18` FIM + `12` JSON/Tools + `14` Formal/Paramétricos)
+  - Prompts: `<|fim_prefix|>...<|fim_suffix|>...<|fim_middle|>` crudo en FIM (con parada multi-EOS + recorte determinista de *suffix*/sangría duplicada); `chat_template` nativo con `STRICT_JSON_SYSTEM_PROMPT` en JSON y `DEFAULT_FORMAL_SYSTEM_PROMPT` en Formal.
 
-## 2. Resultados Completos en Suite de Evolución (`N = 84`)
+---
 
-| Genoma | Rol | Operador | L | Total | FIM (36) | JSON (26) | Formal (22) | PPL G0 | tok/s | Pico VRAM (MiB) | Tiempo (s) | Padres |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| `234b01397c2d23b7` | `base_instruct` | `base_instruct` | 24 | 13/84 (15.5%) | 1/36 (2.8%) | 1/26 (3.8%) | 11/22 (50.0%) | 5.891 | 20.97 | 1330.0 | 185.9 | — |
-| `e3212a4ce64fe0a1` | `base_coder` | `base_coder` | 24 | 20/84 (23.8%) | 10/36 (27.8%) | 0/26 (0.0%) | 10/22 (45.5%) | 6.293 | 24.96 | 1330.0 | 171.2 | — |
-| `9dd9769872d896f9` | `mutant` | `blend_slerp` | 24 | 18/84 (21.4%) | 9/36 (25.0%) | 0/26 (0.0%) | 9/22 (40.9%) | 6.299 | 23.56 | 1330.0 | 187.7 | `e3212a4ce64fe0a1` |
-| `67ac0298cdd98ce8` | `mutant` | `insert_loop` | 25 | 21/84 (25.0%) | **11/36 (30.6%)** | 0/26 (0.0%) | 10/22 (45.5%) | 6.295 | 23.82 | 1352.0 | 178.6 | `e3212a4ce64fe0a1` |
-| `b1f32b9ca7a5e432` | `mutant` | `blend_linear` | 25 | 15/84 (17.9%) | 8/36 (22.2%) | 1/26 (3.8%) | 6/22 (27.3%) | 6.357 | 23.58 | 1372.0 | 201.4 | `67ac0298cdd98ce8` |
-| `9f59dc66ab7ac768` | `mutant` | `blend_slerp` | 25 | 10/84 (11.9%) | 7/36 (19.4%) | 0/26 (0.0%) | 3/22 (13.6%) | 6.371 | 24.52 | 1372.0 | 195.2 | `67ac0298cdd98ce8` |
-| `f0c413fd92524b9b` | `mutant` | `insert_loop` | 25 | 14/84 (16.7%) | 1/36 (2.8%) | 1/26 (3.8%) | 12/22 (54.5%) | **5.889** | 18.61 | 1372.0 | 195.7 | `234b01397c2d23b7` |
-| `5bbf3eb3299716b0` | `mutant` | `prune_sublayer` | 25 | **23/84 (27.4%)** | 8/36 (22.2%) | 2/26 (7.7%) | **13/22 (59.1%)** | 6.422 | 23.16 | 1370.0 | 176.9 | `67ac0298cdd98ce8` |
-| `5f0dc37ea6fee495` | `mutant` | `prune_layer` | 24 | 15/84 (17.9%) | 6/36 (16.7%) | 0/26 (0.0%) | 9/22 (40.9%) | 6.621 | 22.49 | 1330.0 | 189.4 | `5bbf3eb3299716b0` |
-| `d27e64b91685e4e9` | `mutant` | `splice_sibling` | 24 | 8/84 (9.5%) | 1/36 (2.8%) | 2/26 (7.7%) | 5/22 (22.7%) | 7.540 | 14.51 | 1330.0 | 183.2 | `5f0dc37ea6fee495` |
-| `c5628ad3152d13ea` | `mutant` | `continuous_refine` | 25 | 22/84 (26.2%) | 8/36 (22.2%) | 2/26 (7.7%) | 12/22 (54.5%) | 6.231 | 24.36 | 1350.0 | **159.4** | `5bbf3eb3299716b0` |
-| `e3c2411ff8262bbe` | `mutant` | `blend_slerp` | 25 | 18/84 (21.4%) | 4/36 (11.1%) | **10/26 (38.5%)** | 4/22 (18.2%) | 6.213 | 22.62 | 1372.0 | 204.0 | `5bbf3eb3299716b0` |
-| `634f76a5a766d167` | `mutant` | `blend_ties` | 25 | 21/84 (25.0%) | 8/36 (22.2%) | 2/26 (7.7%) | 11/22 (50.0%) | 6.304 | 21.41 | 1356.0 | 173.0 | `5bbf3eb3299716b0` |
-| `97563720cd7382b8` | `mutant` | `prune_sublayer` | 25 | 18/84 (21.4%) | 8/36 (22.2%) | 1/26 (3.8%) | 9/22 (40.9%) | 6.244 | 21.58 | 1370.0 | 182.1 | `5bbf3eb3299716b0` |
-| `21ed433f073ef8aa` | `mutant` | `crossover` | 25 | 8/84 (9.5%) | 1/36 (2.8%) | 2/26 (7.7%) | 5/22 (22.7%) | 6.993 | 23.31 | 1372.0 | 179.4 | `634f76a5a766d167`, `234b01397c2d23b7` |
+## 2. Campaña Principal `v2` (`runs/gtx1050_qwen05b_v2`, H9+H10)
 
-- **Techo VRAM respetado al 100 %:** máximo absoluto `1372.0 MiB` (**228 MiB** por debajo del límite duro de `1600 MiB`). Al podar de `L=25` a `L=24`, la memoria reservada regresó exactamente a `1330.0 MiB`.
-- **Frontera de Pareto (evolución):** `5bbf3eb3299716b0` (`27.4%`, `23.16 tok/s`), `c5628ad3152d13ea` (`26.2%`, `24.36 tok/s`), `e3212a4ce64fe0a1` (`23.8%`, `24.96 tok/s`).
-- **Nichos MAP-Elites ocupados (3/9):**
-  - `standard:fim_specialist` → `67ac0298cdd98ce8` (`insert_loop`, `25.0%`, FIM `30.6%`)
-  - `standard:balanced` → `634f76a5a766d167` (`blend_ties`, `25.0%`)
-  - `standard:json_formal_specialist` → `5bbf3eb3299716b0` (`prune_sublayer`, `27.4%`, Formal `59.1%`)
+- **Presupuesto:** `--resume --max-mutants 250 --max-wall-minutes 360` · parada limpia por `max_wall_minutes_reached` en **`23566.49 s` (`6.55 h`)**
+- **Volumen:** **`144` registros totales** (`2` baselines + `6` semillas Gen 0 + `136` mutantes = `mutants_done: 142`)
+- **Estados:** **`99` `evaluated`**, **`33` `killed_g1_lite`**, **`12` `killed_g0`**, **`0` `oom_skipped`**
+- **Eficiencia real de `G1-lite` y `G0`:**
+  - Media evaluación completa (`n=99`): **`218.8 s`**
+  - Media `killed_g1_lite` (`n=33`): **`55.8 s`** (**`3.92×` más rápido**)
+  - Media `killed_g0` (`n=12`): **`1.64 s`**
+  - Ahorro total estimado: **`133.1 min` (~2.2 h)**
+- **VRAM máxima PyTorch:** **`1410.0 MiB`** (`190 MiB` bajo el techo duro de `1600 MiB`, `0` OOM en 6.55 h)
+- **Nichos MAP-Elites ocupados:** `6 / 9` (`standard:fim_specialist`, `recurrent_deep:fim_specialist`, `standard:balanced`, `recurrent_deep:balanced`, `standard:json_formal_specialist`, `recurrent_deep:json_formal_specialist`)
 
-## 3. Auditoría Ciega G3 Holdout (`N = 44`, primera y única ejecución)
+### Tabla completa `v2`: Evolución (`N=84`) vs. Holdout ciego G3 (`N=44`)
 
-| Genoma | Rol / Operador | L | Evo (84) | G3 Total (44) | G3 FIM (18) | G3 JSON (12) | G3 Formal (14) | tok/s G3 | Tiempo (s) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `234b01397c2d23b7` | `base_instruct` | 24 | 13/84 (15.5%) | 8/44 (18.2%) | 2/18 (11.1%) | 0/12 (0.0%) | 6/14 (42.9%) | 17.52 | 124.6 |
-| `e3212a4ce64fe0a1` | `base_coder` | 24 | 20/84 (23.8%) | 9/44 (20.4%) | 1/18 (5.6%) | 0/12 (0.0%) | 8/14 (57.1%) | 21.37 | 107.6 |
-| `5bbf3eb3299716b0` | `prune_sublayer` | 25 | **23/84 (27.4%)** | **10/44 (22.7%)** | 2/18 (11.1%) | 0/12 (0.0%) | **8/14 (57.1%)** | **21.43** | **89.1** |
-| `c5628ad3152d13ea` | `continuous_refine` | 25 | 22/84 (26.2%) | **10/44 (22.7%)** | 2/18 (11.1%) | 0/12 (0.0%) | **8/14 (57.1%)** | 20.20 | 94.6 |
-| `634f76a5a766d167` | `blend_ties` | 25 | 21/84 (25.0%) | **10/44 (22.7%)** | **4/18 (22.2%)** | 1/12 (8.3%) | 5/14 (35.7%) | 19.03 | 109.5 |
-| `67ac0298cdd98ce8` | `insert_loop` | 25 | 21/84 (25.0%) | 9/44 (20.4%) | 1/18 (5.6%) | 0/12 (0.0%) | **8/14 (57.1%)** | 20.43 | 110.4 |
-| `e3c2411ff8262bbe` | `blend_slerp` | 25 | 18/84 (21.4%) | 6/44 (13.6%) | 1/18 (5.6%) | **3/12 (25.0%)** | 2/14 (14.3%) | 21.66 | 108.2 |
+| Genoma | Rol / Operador | L | Evo (84) | Evo FIM (36) | Evo JSON (26) | Evo Formal (22) | PPL | tok/s Evo | VRAM (MiB) | **G3 (44)** | G3 FIM (18) | G3 JSON (12) | G3 Formal (14) | tok/s G3 | Wall G3 (s) | Brecha Evo→G3 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `234b01397c2d23b7` | `base_instruct` | 24 | 30/84 (35.7%) | 0/36 (0.0%) | 19/26 (73.1%) | 11/22 (50.0%) | 5.89 | 18.7 | 1330 | 17/44 (38.6%) | 2/18 (11.1%) | **9/12 (75.0%)** | 6/14 (42.9%) | 17.4 | 126.2 | +2.9 pts |
+| `e3212a4ce64fe0a1` | `base_coder` | 24 | 33/84 (39.3%) | **23/36 (63.9%)** | 0/26 (0.0%) | 10/22 (45.5%) | 6.29 | 23.3 | 1330 | 16/44 (36.4%) | 8/18 (44.4%) | 0/12 (0.0%) | **8/14 (57.1%)** | 17.6 | 132.0 | −2.9 pts |
+| **`10f9e1eb174d3038`** | **`continuous_refine` (#1 G3)** | **30** | 42/84 (50.0%) | 18/36 (50.0%) | 18/26 (69.2%) | 6/22 (27.3%) | 6.97 | 20.7 | 1402 | **21/44 (47.7%)** | 7/18 (38.9%) | **9/12 (75.0%)** | 5/14 (35.7%) | 12.7 | 161.1 | **−2.3 pts** |
+| `3fda2bff118d7bc2` | `continuous_refine` | 32 | 43/84 (51.2%) | 15/36 (41.7%) | 20/26 (76.9%) | 8/22 (36.4%) | 6.99 | 17.5 | 1406 | 20/44 (45.5%) | 7/18 (38.9%) | **9/12 (75.0%)** | 4/14 (28.6%) | 14.3 | 172.8 | −5.7 pts |
+| **`fd19b71f449c701d`** | **`prune_sublayer` (rápido)** | **25** | 34/84 (40.5%) | 14/36 (38.9%) | 12/26 (46.2%) | 8/22 (36.4%) | 6.58 | **34.6** | 1372 | **19/44 (43.2%)** | **9/18 (50.0%)** | 3/12 (25.0%) | 7/14 (50.0%) | **18.9** | **117.3** | **+2.7 pts** |
+| `e482f617b3baacd6` | `insert_loop` (#1 Evo) | 32 | **46/84 (54.8%)** | 18/36 (50.0%) | 19/26 (73.1%) | 9/22 (40.9%) | 6.99 | 17.0 | 1406 | 19/44 (43.2%) | 7/18 (38.9%) | **9/12 (75.0%)** | 3/14 (21.4%) | 10.7 | 202.6 | −11.6 pts |
+| `76286d61c0ee6887` | `blend_linear` | 26 | 38/84 (45.2%) | 6/36 (16.7%) | **23/26 (88.5%)** | 9/22 (40.9%) | 6.95 | 21.9 | 1392 | 18/44 (40.9%) | 3/18 (16.7%) | **9/12 (75.0%)** | 6/14 (42.9%) | 16.0 | 118.7 | −4.3 pts |
 
-### Lectura científica honesta (sin humo)
+**5/5 campeones de Pareto superaron a ambos modelos base en el holdout ciego G3.**  
+Con `N=44`, 1 caso equivale a `2.27 pts`; en el ganador global **`10f9e1eb174d3038`**, la mejora real es **+4 casos (+9.1 pts)** sobre `base_instruct` y **+5 casos (+11.3 pts)** sobre `base_coder`, con una brecha mínima de generalización (`−2.3 pts`), mientras que el #1 en Evo (`e482f617b3baacd6`, `54.8%`) sufrió sobreajuste parcial en `Formal` (`40.9% → 21.4%`, brecha `−11.6 pts`).
 
-1. **Mejora real y generalizada, pero modesta en tamaño muestral:** los tres mejores mutantes (`5bbf3eb3299716b0`, `c5628ad3152d13ea`, `634f76a5a766d167`) empatan en **`10/44 (22.7%)`** en el holdout ciego G3, frente a `9/44 (20.4%)` de `base_coder` (**+1 caso / +2.3 pts**) y `8/44 (18.2%)` de `base_instruct` (**+2 casos / +4.5 pts**). Con `N=44`, 1 caso equivale a `2.27 pts`, por lo que la evidencia es **prometedora y consistente con la mejora de evolución**, no una afirmación estadística de significación extrema.
-2. **Complementariedad estructural:** `5bbf3eb3299716b0` y `c5628ad3152d13ea` combinan simultáneamente el mejor `FIM` de `base_instruct` (`2/18`) y el mejor `Formal` de `base_coder` (`8/14`), además de reducir el tiempo total de auditoría (`89.1 s` vs `107.6 s` de `Coder` y `124.6 s` de `Instruct`).
-3. **Valor anti-Goodhart de G3:** `e3c2411ff8262bbe` (`blend_slerp`) disparó `JSON` estricto sin *markdown fences* (`10/26 = 38.5%` en evo y `3/12 = 25.0%` en G3 frente a `0/12` en ambos bases), pero **colapsó en `Formal` (`2/14 = 14.3%`)** y quedó último global en G3 (`6/44 = 13.6%`). Sin una auditoría multidimensional + G3 ciego, un criterio miope habría sobreestimado ese mutante.
-4. **Anatomía del campeón exportado (`5bbf3eb3299716b0`):**
-   - Linaje: `e3212a4ce64fe0a1` (`base_coder`, 24L) → `67ac0298cdd98ce8` (`insert_loop` de capa 8 en `step[9]` con *zero-init* `alpha_attn=0.0733`, `alpha_mlp=0.1102`) → `5bbf3eb3299716b0` (`prune_sublayer` anulando `step[5].alpha_mlp = 0.0`, `alpha_attn = 1.0`).
+---
 
-## 4. Exportación Hugging Face Estándar y Paridad Real (`exports/champion_qwen05b_hf/`)
+## 3. Desglose Anatómico Exacto de los Dos Ganadores Exportados
 
-- Exportado en `safetensors` (`float32`, `num_hidden_layers=25`, `trust_remote_code=False`, 0 código custom) con *alpha folding* exacto en `o_proj` y `down_proj`.
-- Verificación de recarga con `AutoModelForCausalLM.from_pretrained(..., trust_remote_code=False)`:
-  - **`passed`: `true`**
-  - **`max_abs_diff` en logits FP32:** **`0.0`** (tolerancia `< 1e-4`)
-  - **`tokens_match`: `true`** (`[282, 1, 9707, 11, 314, 606, 92, 17199, 2, 13383, 10431, 198]` idénticos)
-- Incluye `config.json`, `model.safetensors`, tokenizador intacto, `genome.json`, `export_manifest.json` y `FRANKEN_CARD.md` con comandos `llama.cpp` y snippet `Continue.dev`.
+### A) Campeón híbrido G3: `10f9e1eb174d3038` (`L=30`, `embed_src=Coder`, `protected=[0, 1, 23]`)
+
+- **Resumen estructural:** `27` capas puras `Coder`, `0` capas puras `Instruct`, **`3` mezclas `LINEAR(Instruct, Coder)`**, **`7` pasos en bucle**, **`1` rama de atención podada** (`alpha_attn=0.0`), **`1` rama MLP podada** (`alpha_mlp=0.0`), y capa **`Coder:L18` eliminada por completo** (`step[24]=L17 → step[25]=L19`).
+- **Hallazgo arquitectónico:** la evolución inyectó un micro-circuito recurrente en `L4–L5` mezclando **~66–70 % `Instruct` + ~30–34 % `Coder`** (`t=0.302` y `t=0.344`, donde `0=Instruct` y `1=Coder`) con escalas residuales bajas (`0.0000–0.2027`), preservando `FIM=7/18 (38.9%)` mientras recupera el techo completo `JSON=9/12 (75.0%)` de `Instruct`.
+- **Linaje:** `e3212a4ce64fe0a1` (`base_coder`, 24L, 39.3%) → `67ac0298cdd98ce8` (`insert_loop`, 25L, 39.3%) → `ced0602e90884afc` (`continuous_refine`, 25L, 39.3%) → `87537909a14406b5` (`insert_loop`, 27L, 39.3%) → `6827df6917cf5262` (`prune_layer`, 26L, 39.3%) → `1f0385c3bbca0e55` (`insert_loop`, 28L, 35.7%) → `923f3a876b7bdf12` (`blend_linear`, 28L, 41.7%) → `35d6cce327bdef39` (`continuous_refine`, 28L, 50.0%) → `f7b8ed99da884baf` (`insert_loop`, 31L, 50.0%) → `c3c690ac8aebe6a4` (`prune_layer`, 30L, 51.2%) → **`10f9e1eb174d3038` (`continuous_refine`, 30L, 50.0% Evo / 47.7% G3)**.
+
+| Step | Origen / Operación | `alpha_attn` | `alpha_mlp` | Etiquetas |
+|---:|---|---:|---:|---|
+| 0 | `Coder:L0` | 1.0000 | 1.0000 | `SINK` |
+| 1 | `Coder:L1` | 1.0000 | 1.0000 | `SINK` |
+| 2 | `Coder:L2` | 0.7465 | 1.1840 | |
+| 3 | `Coder:L3` | 0.8469 | 0.8609 | |
+| 4 | `Coder:L4` | 0.8919 | 0.8059 | |
+| 5 | `Coder:L5` | 1.0894 | 0.9436 | |
+| 6 | `Coder:L4` | 0.1478 | 0.1033 | `loop_2` |
+| 7 | `Coder:L5` | 0.0676 | **0.0000** | `loop_2`, `PRUNE_MLP` |
+| 8 | `LINEAR(Instruct:L4, Coder:L4, t=0.302)` | **0.0000** | 0.2027 | `loop_4`, `PRUNE_ATTN` |
+| 9 | `Coder:L5` | 0.1083 | 0.0648 | `loop_6` |
+| 10 | `LINEAR(Instruct:L4, Coder:L4, t=0.302)` | 0.0013 | 0.0315 | `loop_6` |
+| 11 | `LINEAR(Instruct:L5, Coder:L5, t=0.344)` | 0.0623 | 0.1999 | `loop_4` |
+| 12 | `Coder:L6` | 1.3561 | 1.1185 | |
+| 13 | `Coder:L7` | 1.0902 | 0.9355 | |
+| 14 | `Coder:L8` | 1.0084 | 1.0853 | |
+| 15 | `Coder:L8` | 0.0733 | 0.1102 | `loop_1` |
+| 16 | `Coder:L9` | 1.0000 | 1.0000 | |
+| 17 | `Coder:L10` | 0.9773 | 0.9514 | |
+| 18 | `Coder:L11` | 1.1046 | 1.0866 | |
+| 19 | `Coder:L12` | 0.9438 | 1.0789 | |
+| 20 | `Coder:L13` | 1.0493 | 1.1073 | |
+| 21 | `Coder:L14` | 1.1039 | 1.1427 | |
+| 22 | `Coder:L15` | 1.0715 | 1.0085 | |
+| 23 | `Coder:L16` | 1.0732 | 0.9792 | |
+| 24 | `Coder:L17` | 1.0478 | 0.7264 | |
+| 25 | `Coder:L19` *(L18 eliminada)* | 0.9144 | 1.0968 | |
+| 26 | `Coder:L20` | 1.0717 | 1.0112 | |
+| 27 | `Coder:L21` | 0.9300 | 1.2473 | |
+| 28 | `Coder:L22` | 1.1112 | 0.9837 | |
+| 29 | `Coder:L23` | 1.0000 | 1.0000 | `SINK` |
+
+### B) Campeón rápido/equilibrado FIM: `fd19b71f449c701d` (`L=25`, `embed_src=Coder`, `protected=[0, 1, 23]`)
+
+- **Resumen estructural:** `21` capas puras `Coder`, `0` capas puras `Instruct`, **`4` mezclas `LINEAR(Instruct, Coder, t=0.778)`** en `L18–L21` (`22.2 % Instruct + 77.8 % Coder`), **`1` paso en bucle** (`loop_1` en `step[9]`), y **`1` rama MLP podada** (`step[19].alpha_mlp=0.0`).
+- **Linaje:** `e3212a4ce64fe0a1` (`base_coder`, 24L, 39.3%) → `67ac0298cdd98ce8` (`insert_loop`, 25L, 39.3%) → `ced0602e90884afc` (`continuous_refine`, 25L, 39.3%) → `08e9e190ce4e2771` (`blend_linear`, 25L, 39.3%) → **`fd19b71f449c701d` (`prune_sublayer`, 25L, 40.5% Evo / 43.2% G3)**.
+
+| Step | Origen / Operación | `alpha_attn` | `alpha_mlp` | Etiquetas |
+|---:|---|---:|---:|---|
+| 0 | `Coder:L0` | 1.0000 | 1.0000 | `SINK` |
+| 1 | `Coder:L1` | 1.0000 | 1.0000 | `SINK` |
+| 2 | `Coder:L2` | 0.7907 | 1.0795 | |
+| 3 | `Coder:L3` | 1.0000 | 1.0000 | |
+| 4 | `Coder:L4` | 0.9778 | 0.9128 | |
+| 5 | `Coder:L5` | 1.0000 | 1.0000 | |
+| 6 | `Coder:L6` | 1.1104 | 1.0660 | |
+| 7 | `Coder:L7` | 1.0739 | 0.9000 | |
+| 8 | `Coder:L8` | 1.0000 | 1.0000 | |
+| 9 | `Coder:L8` | 0.0733 | 0.1102 | `loop_1` |
+| 10 | `Coder:L9` | 1.0000 | 1.0000 | |
+| 11 | `Coder:L10` | 0.9773 | 0.9514 | |
+| 12 | `Coder:L11` | 1.0395 | 1.0386 | |
+| 13 | `Coder:L12` | 1.1435 | 0.9530 | |
+| 14 | `Coder:L13` | 1.0079 | 1.0326 | |
+| 15 | `Coder:L14` | 0.9533 | 0.9721 | |
+| 16 | `Coder:L15` | 1.0265 | 1.0157 | |
+| 17 | `Coder:L16` | 1.0000 | 1.0000 | |
+| 18 | `Coder:L17` | 0.8487 | 0.8897 | |
+| 19 | `LINEAR(Instruct:L18, Coder:L18, t=0.778)` | 0.9300 | **0.0000** | `PRUNE_MLP` |
+| 20 | `LINEAR(Instruct:L19, Coder:L19, t=0.778)` | 0.9144 | 1.0968 | |
+| 21 | `LINEAR(Instruct:L20, Coder:L20, t=0.778)` | 1.0719 | 1.0637 | |
+| 22 | `LINEAR(Instruct:L21, Coder:L21, t=0.778)` | 1.1005 | 1.1072 | |
+| 23 | `Coder:L22` | 0.9154 | 0.9408 | |
+| 24 | `Coder:L23` | 1.0000 | 1.0000 | `SINK` |
+
+> **Nota técnica honesta sobre velocidad (`18.9 tok/s` en G3 / `34.6 tok/s` en Evo):** la ventaja de velocidad medida para `fd19b71f449c701d` aplica dentro de `VirtualFrankenModel`, donde `skip_zero_alpha=True` omite ejecutar la subcapa cuya escala es `alpha = 0.0` (ahorrando el paso MLP de `step[19]`). En los exports estándar de `Qwen2ForCausalLM` / `llama.cpp` (`convert_hf_to_gguf.py`), las proyecciones plegadas a cero (`o_proj` / `down_proj`) **siguen almacenadas como matrices completas en cero y se ejecutan con el coste estándar de todas las capas** (`30` en `10f9e1eb174d3038`, `25` en `fd19b71f449c701d`).
+
+---
+
+## 4. Exportaciones Hugging Face Verificadas (`trust_remote_code=False`)
+
+| Directorio exportado | Genoma | L | Tamaño en `D:` | `max_abs_diff` FP32 | `tokens_match` |
+|---|---|---:|---:|---:|---|
+| `exports/champion_v2_g3_hybrid_10f9e1eb_hf/` | `10f9e1eb174d3038` | 30 | `2241.1 MB` | **`0.0`** | **`true`** |
+| `exports/champion_v2_g3_fastfim_fd19b71f_hf/` | `fd19b71f449c701d` | 25 | `1956.7 MB` | **`0.0`** | **`true`** |
+| `exports/champion_qwen05b_hf/` *(H6 histórico)* | `5bbf3eb3299716b0` | 25 | `1956.7 MB` | **`0.0`** | **`true`** |
+
+Espacio libre restante en `D:` tras los 3 exports FP32: **`26.28 GB`** (`C:` estaba en `0 MB` libres durante `H10–H11`; todas las operaciones usaron `D:\APPS\franken-evo\.cache`).
+
+---
+
+## 5. Histórico: Campaña Inicial `H6` (`runs/gtx1050_qwen05b`, pre-H9/H10)
+
+Ejecutada antes del prompt estricto de JSON (`STRICT_JSON_SYSTEM_PROMPT`), del recorte determinista de *suffix* FIM y de `G1-lite` / semillas Gen 0 (`15/15` evaluaciones en `2768.88 s`, pico VRAM `1372.0 MiB`):
+
+| Genoma | Rol / Operador | L | Evo (84) | G3 (44) | G3 FIM (18) | G3 JSON (12) | G3 Formal (14) | tok/s G3 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `234b01397c2d23b7` | `base_instruct` | 24 | 13/84 (15.5%) | 8/44 (18.2%) | 2/18 (11.1%) | 0/12 (0.0%) | 6/14 (42.9%) | 17.5 |
+| `e3212a4ce64fe0a1` | `base_coder` | 24 | 20/84 (23.8%) | 9/44 (20.4%) | 1/18 (5.6%) | 0/12 (0.0%) | 8/14 (57.1%) | 21.4 |
+| `5bbf3eb3299716b0` | `prune_sublayer` | 25 | 23/84 (27.4%) | 10/44 (22.7%) | 2/18 (11.1%) | 0/12 (0.0%) | 8/14 (57.1%) | 21.4 |
+| `c5628ad3152d13ea` | `continuous_refine` | 25 | 22/84 (26.2%) | 10/44 (22.7%) | 2/18 (11.1%) | 0/12 (0.0%) | 8/14 (57.1%) | 20.2 |
+| `634f76a5a766d167` | `blend_ties` | 25 | 21/84 (25.0%) | 10/44 (22.7%) | 4/18 (22.2%) | 1/12 (8.3%) | 5/14 (35.7%) | 19.0 |
+| `67ac0298cdd98ce8` | `insert_loop` | 25 | 21/84 (25.0%) | 9/44 (20.4%) | 1/18 (5.6%) | 0/12 (0.0%) | 8/14 (57.1%) | 20.4 |
+| `e3c2411ff8262bbe` | `blend_slerp` | 25 | 18/84 (21.4%) | 6/44 (13.6%) | 1/18 (5.6%) | 3/12 (25.0%) | 2/14 (14.3%) | 21.7 |

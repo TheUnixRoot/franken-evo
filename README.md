@@ -36,25 +36,26 @@
 
 ---
 
-## Resultados Reales Medidos (GTX 1050 · 2 GB VRAM · Pascal `sm_61` · 0 €)
+## Resultados Reales Medidos — Campaña Principal `v2` (GTX 1050 · 2 GB VRAM · `sm_61` · 0 €)
 
-Campaña ejecutada en local con `Qwen/Qwen2.5-0.5B-Instruct` + `Qwen/Qwen2.5-Coder-0.5B-Instruct` (`--max-mutants 60 --max-wall-minutes 45`, parada por tiempo en **`46m09s`**, **`15/15`** evaluaciones válidas, **`0` OOM**, pico máximo VRAM **`1372.0 MiB` ≤ `1600 MiB`**). Todos los conteos brutos y detalles completos están en [REPORT.md](REPORT.md).
+Campaña ejecutada en local (`runs/gtx1050_qwen05b_v2`) tras los arreglos de parada multi-EOS/prompt estricto JSON (**H9**) y el pre-filtro `G1-lite` + semillas Gen 0 (**H10**): **`6.55 h`**, **`144` registros** (`99` `evaluated`, `33` `killed_g1_lite`, `12` `killed_g0`, **`0` OOM**), pico máximo VRAM **`1410.0 MiB` ≤ `1600 MiB`**, ahorro estimado de `G1-lite`/`G0`: **`133.1 min`**. Todos los conteos brutos, linajes y anatomías capa a capa están en [REPORT.md](REPORT.md).
 
-| Genoma | Rol / Operador | L | Evo (84) | G3 Ciego (44) | G3 FIM (18) | G3 JSON (12) | G3 Formal (14) | tok/s (Evo / G3) | VRAM (MiB) |
+| Genoma | Rol / Operador | L | Evo (84) | **G3 Ciego (44)** | G3 FIM (18) | G3 JSON (12) | G3 Formal (14) | tok/s G3 | Brecha |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `234b01397c2d23b7` | `base_instruct` | 24 | 13/84 (15.5%) | 8/44 (18.2%) | 2/18 (11.1%) | 0/12 (0.0%) | 6/14 (42.9%) | 21.0 / 17.5 | 1330 |
-| `e3212a4ce64fe0a1` | `base_coder` | 24 | 20/84 (23.8%) | 9/44 (20.4%) | 1/18 (5.6%) | 0/12 (0.0%) | 8/14 (57.1%) | 25.0 / 21.4 | 1330 |
-| **`5bbf3eb3299716b0`** | **`prune_sublayer` (campeón)** | 25 | **23/84 (27.4%)** | **10/44 (22.7%)** | 2/18 (11.1%) | 0/12 (0.0%) | **8/14 (57.1%)** | 23.2 / **21.4** | 1370 |
-| `c5628ad3152d13ea` | `continuous_refine` | 25 | 22/84 (26.2%) | **10/44 (22.7%)** | 2/18 (11.1%) | 0/12 (0.0%) | **8/14 (57.1%)** | 24.4 / 20.2 | 1350 |
-| `634f76a5a766d167` | `blend_ties` | 25 | 21/84 (25.0%) | **10/44 (22.7%)** | **4/18 (22.2%)** | 1/12 (8.3%) | 5/14 (35.7%) | 21.4 / 19.0 | 1356 |
-| `67ac0298cdd98ce8` | `insert_loop` | 25 | 21/84 (25.0%) | 9/44 (20.4%) | 1/18 (5.6%) | 0/12 (0.0%) | **8/14 (57.1%)** | 23.8 / 20.4 | 1352 |
-| `e3c2411ff8262bbe` | `blend_slerp` | 25 | 18/84 (21.4%) | 6/44 (13.6%) | 1/18 (5.6%) | **3/12 (25.0%)** | 2/14 (14.3%) | 22.6 / 21.7 | 1372 |
+| `234b01397c2d23b7` | `base_instruct` | 24 | 30/84 (35.7%) | 17/44 (38.6%) | 2/18 (11.1%) | **9/12 (75.0%)** | 6/14 (42.9%) | 17.4 | +2.9 |
+| `e3212a4ce64fe0a1` | `base_coder` | 24 | 33/84 (39.3%) | 16/44 (36.4%) | 8/18 (44.4%) | 0/12 (0.0%) | **8/14 (57.1%)** | 17.6 | −2.9 |
+| **`10f9e1eb174d3038`** | **`continuous_refine` (#1 G3)** | **30** | 42/84 (50.0%) | **21/44 (47.7%)** | 7/18 (38.9%) | **9/12 (75.0%)** | 5/14 (35.7%) | 12.7 | **−2.3** |
+| `3fda2bff118d7bc2` | `continuous_refine` | 32 | 43/84 (51.2%) | 20/44 (45.5%) | 7/18 (38.9%) | **9/12 (75.0%)** | 4/14 (28.6%) | 14.3 | −5.7 |
+| **`fd19b71f449c701d`** | **`prune_sublayer` (rápido)** | **25** | 34/84 (40.5%) | **19/44 (43.2%)** | **9/18 (50.0%)** | 3/12 (25.0%) | 7/14 (50.0%) | **18.9** | **+2.7** |
+| `e482f617b3baacd6` | `insert_loop` (#1 Evo) | 32 | **46/84 (54.8%)** | 19/44 (43.2%) | 7/18 (38.9%) | **9/12 (75.0%)** | 3/14 (21.4%) | 10.7 | −11.6 |
+| `76286d61c0ee6887` | `blend_linear` | 26 | 38/84 (45.2%) | 18/44 (40.9%) | 3/18 (16.7%) | **9/12 (75.0%)** | 6/14 (42.9%) | 16.0 | −4.3 |
 
-**Hallazgos honestos:**
-- La ganancia en el holdout ciego G3 es real pero modesta en tamaño muestral (**+1 caso / +2.3 pts** sobre `base_coder`, **+2 casos / +4.5 pts** sobre `base_instruct` con `N=44`).
-- El campeón exportado **`5bbf3eb3299716b0`** duplica la capa 8 de Coder con *zero-init* (`α_attn=0.0733, α_mlp=0.1102`) y poda a cero el MLP de la capa 5 (`α_mlp=0.0`), combinando el `FIM` de `Instruct` y el `Formal` de `Coder`.
-- **Verificación de exportación real (`exports/champion_qwen05b_hf/`):** recargado con `AutoModelForCausalLM.from_pretrained(..., trust_remote_code=False)` → **`max_abs_diff = 0.0`** en logits FP32 y **`tokens_match = true`**.
-- **Anti-Goodhart en acción:** `e3c2411ff8262bbe` (`blend_slerp`) disparó `JSON` estricto (`38.5%` en evo, `25.0%` en G3), pero colapsó en `Formal` (`14.3%`) y quedó último global en G3 (`13.6%`).
+**Hallazgos honestos (`v2` + histórico `H6`):**
+- **5/5 campeones de Pareto superaron a ambos modelos base en G3 ciego (`N=44`, 1 caso = `2.27 pts`).**
+- **Campeón híbrido G3 (`10f9e1eb174d3038`, `L=30`):** **`+9.1 pts` (+4 casos)** sobre `base_instruct` y **`+11.3 pts` (+5 casos)** sobre `base_coder`, combinando un micro-circuito recurrente `L4–L5` (~66–70 % `Instruct` + 30–34 % `Coder`) y eliminando `Coder:L18`. Exportado y verificado en `exports/champion_v2_g3_hybrid_10f9e1eb_hf/` (`2241.1 MB`, **`max_abs_diff = 0.0`**, **`tokens_match = true`**).
+- **Campeón rápido/equilibrado (`fd19b71f449c701d`, `L=25`):** supera a `Coder` en `FIM` (`9/18`) y a `Instruct` en `Formal` (`7/14`) con **`18.9 tok/s`** en `VirtualFrankenModel` *(nota: esa ventaja aplica gracias al salto de subcapas `alpha=0.0` en `VirtualFrankenModel`; en `Qwen2ForCausalLM` / `llama.cpp` estándar las proyecciones en cero siguen ejecutándose al coste de 25 capas)*. Exportado y verificado en `exports/champion_v2_g3_fastfim_fd19b71f_hf/` (`1956.7 MB`, **`max_abs_diff = 0.0`**, **`tokens_match = true`**).
+- **G3 evitó sobreajuste:** el #1 en Evo (`e482f617b3baacd6`, `54.8%`) cayó a `43.2%` en G3 (`Formal 40.9% → 21.4%`), promoviendo limpiamente a `10f9e1eb174d3038`.
+- **Histórico `H6` (`runs/gtx1050_qwen05b`, pre-H9/H10):** `base_instruct` `18.2%` G3, `base_coder` `20.4%` G3, mejor mutante `5bbf3eb3299716b0` `22.7%` G3 (`exports/champion_qwen05b_hf/`, `max_abs_diff = 0.0`). Detalle completo en [REPORT.md](REPORT.md).
 
 ---
 
@@ -79,13 +80,13 @@ franken-evo evolve --config configs/gtx1050_qwen05b.yaml --max-mutants 60 --max-
 franken-evo evolve --config configs/gtx1050_qwen05b.yaml --resume
 
 # 5. Auditoría ciega G3 Holdout (ejecutar al final de la campaña)
-franken-evo audit --config configs/gtx1050_qwen05b.yaml --run-dir runs/gtx1050_qwen05b --top-k 5
+franken-evo audit --config configs/gtx1050_qwen05b.yaml --run-dir runs/gtx1050_qwen05b_v2 --top-k 5
 
-# 6. Exportar campeón a Hugging Face safetensors y verificar paridad (< 1e-4)
-franken-evo export --config configs/gtx1050_qwen05b.yaml --run-dir runs/gtx1050_qwen05b --genome-id 5bbf3eb3299716b0 --verify
+# 6. Exportar campeón híbrido G3 a Hugging Face safetensors y verificar paridad (< 1e-4)
+franken-evo export --config configs/gtx1050_qwen05b.yaml --run-dir runs/gtx1050_qwen05b_v2 --genome-id 10f9e1eb174d3038 --output-dir exports/champion_v2_g3_hybrid_10f9e1eb_hf --verify
 
 # 7. Abrir consola web local
-franken-evo serve --run-dir runs/gtx1050_qwen05b --config configs/gtx1050_qwen05b.yaml --port 8765
+franken-evo serve --run-dir runs/gtx1050_qwen05b_v2 --config configs/gtx1050_qwen05b.yaml --port 8765
 ```
 
 ---
@@ -94,17 +95,17 @@ franken-evo serve --run-dir runs/gtx1050_qwen05b --config configs/gtx1050_qwen05
 
 1. Convierte y cuantiza el directorio exportado con `llama.cpp`:
    ```bash
-   python convert_hf_to_gguf.py exports/champion_qwen05b_hf --outtype f16 --outfile exports/franken-evo-5bbf3eb3299716b0-f16.gguf
-   llama-quantize exports/franken-evo-5bbf3eb3299716b0-f16.gguf exports/franken-evo-5bbf3eb3299716b0-Q4_K_M.gguf Q4_K_M
-   llama-server -m exports/franken-evo-5bbf3eb3299716b0-Q4_K_M.gguf --host 127.0.0.1 --port 8080 --ctx-size 4096 --n-gpu-layers 20
+   python convert_hf_to_gguf.py exports/champion_v2_g3_hybrid_10f9e1eb_hf --outtype f16 --outfile exports/franken-evo-10f9e1eb174d3038-f16.gguf
+   llama-quantize exports/franken-evo-10f9e1eb174d3038-f16.gguf exports/franken-evo-10f9e1eb174d3038-Q4_K_M.gguf Q4_K_M
+   llama-server -m exports/franken-evo-10f9e1eb174d3038-Q4_K_M.gguf --host 127.0.0.1 --port 8080 --ctx-size 4096 --n-gpu-layers 20
    ```
-2. Añade el snippet generado en `exports/champion_qwen05b_hf/export_manifest.json` a `~/.continue/config.json`:
+2. Añade el snippet generado en `exports/champion_v2_g3_hybrid_10f9e1eb_hf/export_manifest.json` a `~/.continue/config.json`:
    ```json
    {
      "tabAutocompleteModel": {
-       "title": "franken-evo-5bbf3eb3299716b0 FIM",
+       "title": "franken-evo-10f9e1eb174d3038 FIM",
        "provider": "openai",
-       "model": "franken-evo-5bbf3eb3299716b0",
+       "model": "franken-evo-10f9e1eb174d3038",
        "apiBase": "http://127.0.0.1:8080/v1",
        "apiKey": "local-zero-cost",
        "promptTemplates": {
