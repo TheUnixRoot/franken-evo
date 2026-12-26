@@ -93,6 +93,8 @@ franken-evo serve --run-dir runs/gtx1050_qwen05b_v2 --config configs/gtx1050_qwe
 
 ## Modelos Publicados en Hugging Face (`Theunixroot`)
 
+Colección: [`franken-evo · Qwen2.5-0.5B Evolutionary Champions`](https://huggingface.co/collections/Theunixroot/franken-evo-qwen25-05b-evolutionary-champions-6b301dd4cafd9fb2b2b6ad54)
+
 | Campeón | `safetensors` (`BF16`, `trust_remote_code=False`) | `GGUF` (`BF16` + `Q8_0` + `Q4_K_M`) |
 |---|---|---|
 | **Híbrido G3 #1 (`10f9e1eb174d3038`, `30L`)** | [`Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L`](https://huggingface.co/Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L) | [`Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L-GGUF`](https://huggingface.co/Theunixroot/franken-qwen05b-hybrid-10f9e1eb-30L-GGUF) |
